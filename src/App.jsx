@@ -693,6 +693,84 @@ function CitizenDashboard({ user, onLogout }) {
 // APLICATIVO PRINCIPAL
 // ========================================
 
+function ChangePasswordSection() {
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function handlePasswordChange(e) {
+    e.preventDefault();
+    setMessage('');
+
+    if (password.length < 10) {
+      setMessage('A senha precisa ter pelo menos 10 caracteres.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setMessage('As senhas não coincidem.');
+      return;
+    }
+
+    setSaving(true);
+
+    const { error } = await supabase.auth.updateUser({
+      password: password
+    });
+
+    setSaving(false);
+
+    if (error) {
+      setMessage('Erro ao alterar a senha: ' + error.message);
+      return;
+    }
+
+    setMessage('Senha alterada com sucesso!');
+    setPassword('');
+    setConfirmPassword('');
+  }
+
+  return (
+    <section>
+      <h2>Segurança da conta</h2>
+      <p>Altere sua senha de acesso ao Banco Esperanza.</p>
+
+      <form onSubmit={handlePasswordChange}>
+        <div>
+          <label>Nova senha</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Digite sua nova senha"
+            minLength={10}
+            required
+          />
+        </div>
+
+        <div>
+          <label>Confirmar nova senha</label>
+          <input
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Digite novamente"
+            minLength={10}
+            required
+          />
+        </div>
+
+        <button type="submit" disabled={saving}>
+          {saving ? 'Salvando...' : 'Alterar senha'}
+        </button>
+      </form>
+
+      {message && <p>{message}</p>}
+    </section>
+  );
+}
+
 export default function App() {
   const [loginType, setLoginType] = useState('admin');
 
