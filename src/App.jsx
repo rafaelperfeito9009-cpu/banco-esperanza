@@ -4,6 +4,7 @@ function CitizensSection() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+
   const [form, setForm] = useState({
     full_name: '',
     email: '',
@@ -49,15 +50,19 @@ function CitizensSection() {
     setSaving(true);
     setMessage('');
 
+    const citizenName = form.full_name.trim();
+
     const { data, error } = await supabase
       .from('citizens')
       .insert([{
-        full_name: form.full_name.trim(),
+        character_name: citizenName,
+        full_name: citizenName,
         email: form.email.trim() || null,
         document_number: form.document_number.trim() || null,
         phone: form.phone.trim() || null,
         address: form.address.trim() || null,
-        city: form.city.trim() || 'Esperanza'
+        city: form.city.trim() || 'Esperanza',
+        active: true
       }])
       .select('citizen_code')
       .single();
@@ -198,11 +203,15 @@ function CitizensSection() {
             {citizens.map(citizen => (
               <div className="citizen-row" key={citizen.id}>
                 <div className="citizen-avatar">
-                  {citizen.full_name.charAt(0).toUpperCase()}
+                  {(citizen.full_name || citizen.character_name || '?')
+                    .charAt(0)
+                    .toUpperCase()}
                 </div>
 
                 <div className="citizen-details">
-                  <strong>{citizen.full_name}</strong>
+                  <strong>
+                    {citizen.full_name || citizen.character_name}
+                  </strong>
 
                   <span>
                     Código: {citizen.citizen_code || 'Ainda não gerado'}
@@ -213,7 +222,7 @@ function CitizensSection() {
                   </span>
 
                   <small>
-                    {citizen.document_number || 'Sem documento'} · {citizen.city}
+                    {citizen.document_number || 'Sem documento'} · {citizen.city || 'Esperanza'}
                   </small>
                 </div>
               </div>
