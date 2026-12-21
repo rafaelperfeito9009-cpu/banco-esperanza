@@ -19,7 +19,6 @@ import {
   ArrowRight,
   LockKeyhole,
   Bell,
-  Search,
   ChevronRight
 } from 'lucide-react';
 
@@ -32,6 +31,10 @@ const menuItems = [
   { id: 'history', label: 'Transações', icon: History },
   { id: 'settings', label: 'Configurações', icon: Settings }
 ];
+
+// =========================================
+// SEÇÃO DE CIDADÃOS
+// =========================================
 
 function CitizensSection() {
   const [citizens, setCitizens] = useState([]);
@@ -57,7 +60,7 @@ function CitizensSection() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error(error);
+      console.error('Erro ao carregar cidadãos:', error);
       setMessage('Não foi possível carregar os cidadãos.');
     } else {
       setCitizens(data || []);
@@ -71,10 +74,12 @@ function CitizensSection() {
   }, []);
 
   function updateField(event) {
-    setForm({
-      ...form,
-      [event.target.name]: event.target.value
-    });
+    const { name, value } = event.target;
+
+    setForm(previous => ({
+      ...previous,
+      [name]: value
+    }));
   }
 
   async function handleSubmit(event) {
@@ -94,7 +99,8 @@ function CitizensSection() {
       }]);
 
     if (error) {
-      console.error(error);
+      console.error('Erro ao cadastrar cidadão:', error);
+
       setMessage(
         error.code === '23505'
           ? 'Este documento já está cadastrado.'
@@ -102,6 +108,7 @@ function CitizensSection() {
       );
     } else {
       setMessage('Cidadão cadastrado com sucesso!');
+
       setForm({
         full_name: '',
         email: '',
@@ -110,6 +117,7 @@ function CitizensSection() {
         address: '',
         city: 'Esperanza'
       });
+
       await loadCitizens();
     }
 
@@ -118,6 +126,7 @@ function CitizensSection() {
 
   return (
     <div className="citizens-section">
+
       <section className="panel-card">
         <div className="panel-heading">
           <div>
@@ -177,7 +186,9 @@ function CitizensSection() {
             placeholder="Cidade"
           />
 
-          {message && <p className="citizen-message">{message}</p>}
+          {message && (
+            <p className="citizen-message">{message}</p>
+          )}
 
           <button
             type="submit"
@@ -196,7 +207,12 @@ function CitizensSection() {
             <p>{citizens.length} registro(s) encontrado(s)</p>
           </div>
 
-          <button className="text-link" onClick={loadCitizens}>
+          <button
+            type="button"
+            className="text-link"
+            onClick={loadCitizens}
+            disabled={loading}
+          >
             Atualizar
           </button>
         </div>
@@ -218,9 +234,12 @@ function CitizensSection() {
                 <div className="citizen-avatar">
                   {citizen.full_name.charAt(0).toUpperCase()}
                 </div>
+
                 <div className="citizen-details">
                   <strong>{citizen.full_name}</strong>
-                  <span>{citizen.email || 'Sem e-mail informado'}</span>
+                  <span>
+                    {citizen.email || 'Sem e-mail informado'}
+                  </span>
                   <small>
                     {citizen.document_number || 'Sem documento'} · {citizen.city}
                   </small>
@@ -234,6 +253,9 @@ function CitizensSection() {
   );
 }
 
+// =========================================
+// APLICAÇÃO PRINCIPAL
+// =========================================
 
 export default function App() {
   const [email, setEmail] = useState('');
@@ -247,6 +269,7 @@ export default function App() {
   const [activePage, setActivePage] = useState('overview');
   const [mobileMenu, setMobileMenu] = useState(false);
 
+  // Verificar sessão
   useEffect(() => {
     if (!supabase) return;
 
@@ -263,6 +286,7 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // Verificar se o usuário é administrador
   useEffect(() => {
     let active = true;
 
@@ -300,6 +324,7 @@ export default function App() {
     };
   }, [user]);
 
+  // Login
   async function handleLogin(event) {
     event.preventDefault();
     setMessage('');
@@ -316,17 +341,21 @@ export default function App() {
       password
     });
 
-    if (error) setMessage(error.message);
+    if (error) {
+      setMessage(error.message);
+    }
 
     setLoading(false);
   }
 
+  // Logout
   async function handleLogout() {
     await supabase.auth.signOut();
     setUser(null);
     setIsAdmin(false);
   }
 
+  // Tela de carregamento
   if (user && checkingAdmin) {
     return (
       <div className="loading-screen">
@@ -336,20 +365,29 @@ export default function App() {
     );
   }
 
+  // =========================================
+  // PAINEL ADMINISTRATIVO
+  // =========================================
+
   if (user && !checkingAdmin && isAdmin) {
-    const currentPage = menuItems.find(item => item.id === activePage);
+    const currentPage = menuItems.find(
+      item => item.id === activePage
+    );
 
     return (
       <main className="dashboard">
+
         <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
           <div className="sidebar-brand">
             <div className="sidebar-logo">
               <Landmark size={28} />
             </div>
+
             <div>
               <strong>ESPERANZA</strong>
               <span>BANCO · ESPAÑA</span>
             </div>
+
             <button
               className="mobile-close"
               onClick={() => setMobileMenu(false)}
@@ -358,7 +396,9 @@ export default function App() {
             </button>
           </div>
 
-          <div className="sidebar-label">MENU PRINCIPAL</div>
+          <div className="sidebar-label">
+            MENU PRINCIPAL
+          </div>
 
           <nav className="sidebar-nav">
             {menuItems.map(item => {
@@ -375,7 +415,10 @@ export default function App() {
                 >
                   <Icon size={19} />
                   <span>{item.label}</span>
-                  {activePage === item.id && <ChevronRight size={16} />}
+
+                  {activePage === item.id && (
+                    <ChevronRight size={16} />
+                  )}
                 </button>
               );
             })}
@@ -384,13 +427,17 @@ export default function App() {
           <div className="sidebar-bottom">
             <div className="admin-profile">
               <div className="admin-avatar">A</div>
+
               <div className="admin-info">
                 <strong>Administrador</strong>
                 <span>{user.email}</span>
               </div>
             </div>
 
-            <button className="logout-button" onClick={handleLogout}>
+            <button
+              className="logout-button"
+              onClick={handleLogout}
+            >
               <LogOut size={18} />
               Sair da conta
             </button>
@@ -405,6 +452,7 @@ export default function App() {
         )}
 
         <section className="dashboard-main">
+
           <header className="dashboard-header">
             <div className="header-left">
               <button
@@ -413,9 +461,14 @@ export default function App() {
               >
                 <Menu size={22} />
               </button>
+
               <div>
-                <span className="header-overline">BANCO ESPERANZA</span>
-                <h1>{currentPage?.label || 'Painel administrativo'}</h1>
+                <span className="header-overline">
+                  BANCO ESPERANZA
+                </span>
+                <h1>
+                  {currentPage?.label || 'Painel administrativo'}
+                </h1>
               </div>
             </div>
 
@@ -424,21 +477,32 @@ export default function App() {
                 <ShieldCheck size={17} />
                 <span>Acesso administrativo</span>
               </div>
-              <button className="notification-button" aria-label="Notificações">
+
+              <button
+                className="notification-button"
+                aria-label="Notificações"
+              >
                 <Bell size={19} />
               </button>
             </div>
           </header>
 
           <div className="dashboard-content">
+
+            {/* VISÃO GERAL */}
             {activePage === 'overview' && (
               <>
                 <div className="welcome-section">
                   <div>
-                    <span className="section-overline">ÁREA ADMINISTRATIVA</span>
+                    <span className="section-overline">
+                      ÁREA ADMINISTRATIVA
+                    </span>
                     <h2>Bem-vindo ao Esperanza.</h2>
-                    <p>Gerencie as atividades bancárias da cidade.</p>
+                    <p>
+                      Gerencie as atividades bancárias da cidade.
+                    </p>
                   </div>
+
                   <div className="welcome-emblem">
                     <Landmark size={43} />
                   </div>
@@ -446,28 +510,36 @@ export default function App() {
 
                 <div className="stats-grid">
                   <div className="stat-card">
-                    <div className="stat-icon blue"><Users size={21} /></div>
+                    <div className="stat-icon blue">
+                      <Users size={21} />
+                    </div>
                     <span>Cidadãos cadastrados</span>
                     <strong>--</strong>
                     <small>Aguardando conexão com o banco</small>
                   </div>
 
                   <div className="stat-card">
-                    <div className="stat-icon gold"><Wallet size={21} /></div>
+                    <div className="stat-icon gold">
+                      <Wallet size={21} />
+                    </div>
                     <span>Contas bancárias</span>
                     <strong>--</strong>
                     <small>Aguardando conexão com o banco</small>
                   </div>
 
                   <div className="stat-card">
-                    <div className="stat-icon green"><Banknote size={21} /></div>
+                    <div className="stat-icon green">
+                      <Banknote size={21} />
+                    </div>
                     <span>Movimentações</span>
                     <strong>--</strong>
                     <small>Aguardando conexão com o banco</small>
                   </div>
 
                   <div className="stat-card">
-                    <div className="stat-icon purple"><ArrowLeftRight size={21} /></div>
+                    <div className="stat-icon purple">
+                      <ArrowLeftRight size={21} />
+                    </div>
                     <span>Transferências</span>
                     <strong>--</strong>
                     <small>Aguardando conexão com o banco</small>
@@ -475,6 +547,7 @@ export default function App() {
                 </div>
 
                 <div className="dashboard-panels">
+
                   <section className="panel-card">
                     <div className="panel-heading">
                       <div>
@@ -485,10 +558,30 @@ export default function App() {
 
                     <div className="quick-actions">
                       {[
-                        { id: 'citizens', icon: Users, title: 'Gerenciar cidadãos', desc: 'Cadastro e administração' },
-                        { id: 'accounts', icon: Wallet, title: 'Contas bancárias', desc: 'Consultar e gerenciar contas' },
-                        { id: 'salaries', icon: Banknote, title: 'Administrar salários', desc: 'Gerenciar pagamentos' },
-                        { id: 'transfers', icon: ArrowLeftRight, title: 'Transferências', desc: 'Movimentações bancárias' }
+                        {
+                          id: 'citizens',
+                          icon: Users,
+                          title: 'Gerenciar cidadãos',
+                          desc: 'Cadastro e administração'
+                        },
+                        {
+                          id: 'accounts',
+                          icon: Wallet,
+                          title: 'Contas bancárias',
+                          desc: 'Consultar e gerenciar contas'
+                        },
+                        {
+                          id: 'salaries',
+                          icon: Banknote,
+                          title: 'Administrar salários',
+                          desc: 'Gerenciar pagamentos'
+                        },
+                        {
+                          id: 'transfers',
+                          icon: ArrowLeftRight,
+                          title: 'Transferências',
+                          desc: 'Movimentações bancárias'
+                        }
                       ].map(action => {
                         const Icon = action.icon;
 
@@ -498,11 +591,15 @@ export default function App() {
                             className="quick-action"
                             onClick={() => setActivePage(action.id)}
                           >
-                            <div className="quick-icon"><Icon size={20} /></div>
+                            <div className="quick-icon">
+                              <Icon size={20} />
+                            </div>
+
                             <div>
                               <strong>{action.title}</strong>
                               <span>{action.desc}</span>
                             </div>
+
                             <ChevronRight size={17} />
                           </button>
                         );
@@ -519,10 +616,27 @@ export default function App() {
                     </div>
 
                     <div className="system-info">
-                      <div><span>Instituição</span><strong>Banco Esperanza</strong></div>
-                      <div><span>País</span><strong>España</strong></div>
-                      <div><span>Moeda</span><strong>USD · Dólar</strong></div>
-                      <div><span>Seu acesso</span><strong className="admin-status">Administrador</strong></div>
+                      <div>
+                        <span>Instituição</span>
+                        <strong>Banco Esperanza</strong>
+                      </div>
+
+                      <div>
+                        <span>País</span>
+                        <strong>España</strong>
+                      </div>
+
+                      <div>
+                        <span>Moeda</span>
+                        <strong>USD · Dólar</strong>
+                      </div>
+
+                      <div>
+                        <span>Seu acesso</span>
+                        <strong className="admin-status">
+                          Administrador
+                        </strong>
+                      </div>
                     </div>
                   </section>
                 </div>
@@ -533,52 +647,78 @@ export default function App() {
                       <h3>Atividade recente</h3>
                       <p>Movimentações bancárias</p>
                     </div>
-                    <button onClick={() => setActivePage('history')} className="text-link">
+
+                    <button
+                      onClick={() => setActivePage('history')}
+                      className="text-link"
+                    >
                       Ver histórico <ArrowRight size={15} />
                     </button>
                   </div>
+
                   <div className="empty-state">
                     <History size={28} />
                     <strong>Nenhuma movimentação disponível</strong>
-                    <span>O histórico aparecerá aqui quando conectarmos as transações.</span>
+                    <span>
+                      O histórico aparecerá aqui quando conectarmos as transações.
+                    </span>
                   </div>
                 </section>
               </>
             )}
 
-            {activePage !== 'overview' && (
-              <section className="panel-card section-placeholder">
-                <div className="placeholder-icon">
-                  {currentPage && <currentPage.icon size={30} />}
-                </div>
-                <span className="section-overline">BANCO ESPERANZA</span>
-                <h2>{currentPage?.label}</h2>
-                <p>
-                  Esta seção já está criada na estrutura do painel.
-                  As funções serão conectadas ao banco de dados na próxima etapa.
-                </p>
-                <div className="placeholder-note">
-                  <ShieldCheck size={18} />
-                  Área administrativa protegida.
-                </div>
-                <button
-                  className="back-dashboard"
-                  onClick={() => setActivePage('overview')}
-                >
-                  Voltar à visão geral <ArrowRight size={17} />
-                </button>
-              </section>
+            {/* CIDADÃOS */}
+            {activePage === 'citizens' && (
+              <CitizensSection />
             )}
+
+            {/* OUTRAS SEÇÕES */}
+            {activePage !== 'overview' &&
+              activePage !== 'citizens' && (
+                <section className="panel-card section-placeholder">
+                  <div className="placeholder-icon">
+                    {currentPage && <currentPage.icon size={30} />}
+                  </div>
+
+                  <span className="section-overline">
+                    BANCO ESPERANZA
+                  </span>
+
+                  <h2>{currentPage?.label}</h2>
+
+                  <p>
+                    Esta seção já está criada na estrutura do painel.
+                    As funções serão conectadas ao banco de dados na próxima etapa.
+                  </p>
+
+                  <div className="placeholder-note">
+                    <ShieldCheck size={18} />
+                    Área administrativa protegida.
+                  </div>
+
+                  <button
+                    className="back-dashboard"
+                    onClick={() => setActivePage('overview')}
+                  >
+                    Voltar à visão geral <ArrowRight size={17} />
+                  </button>
+                </section>
+              )}
 
             <footer className="dashboard-footer">
               <span>© 2026 Banco Esperanza</span>
               <span>ES · USD · Sistema administrativo</span>
             </footer>
+
           </div>
         </section>
       </main>
     );
   }
+
+  // =========================================
+  // ÁREA DO CIDADÃO
+  // =========================================
 
   if (user && !isAdmin) {
     return (
@@ -590,7 +730,11 @@ export default function App() {
           <p className="user-email">{user.email}</p>
           <h2>Cidadão</h2>
           <p>Você está acessando como cidadão.</p>
-          <button onClick={handleLogout} className="login-button">
+
+          <button
+            onClick={handleLogout}
+            className="login-button"
+          >
             Sair da conta
           </button>
         </div>
@@ -598,37 +742,65 @@ export default function App() {
     );
   }
 
+  // =========================================
+  // TELA DE LOGIN
+  // =========================================
+
   return (
     <main className="login-page">
+
       <section className="brand-panel">
         <div className="brand-content">
           <div className="brand-symbol">
             <Landmark size={43} strokeWidth={1.4} />
           </div>
-          <span className="brand-overline">ESTABLISHED · ESPERANZA</span>
-          <h1>Banco<br /><span>Esperanza</span></h1>
+
+          <span className="brand-overline">
+            ESTABLISHED · ESPERANZA
+          </span>
+
+          <h1>
+            Banco<br />
+            <span>Esperanza</span>
+          </h1>
+
           <div className="gold-line" />
-          <p>Tradição, confiança e segurança. Seu patrimônio em boas mãos.</p>
+
+          <p>
+            Tradição, confiança e segurança. Seu patrimônio em boas mãos.
+          </p>
         </div>
-        <div className="brand-footer">ESPERANZA · SERVIÇOS FINANCEIROS</div>
+
+        <div className="brand-footer">
+          ESPERANZA · SERVIÇOS FINANCEIROS
+        </div>
       </section>
 
       <section className="form-panel">
         <div className="form-container">
+
           <div className="mobile-brand">
             <Landmark size={32} />
             <span>ESPERANZA</span>
           </div>
 
-          <div className="welcome-icon"><LockKeyhole size={22} /></div>
-          <span className="form-overline">ACESSO AO INTERNET BANKING</span>
+          <div className="welcome-icon">
+            <LockKeyhole size={22} />
+          </div>
+
+          <span className="form-overline">
+            ACESSO AO INTERNET BANKING
+          </span>
+
           <h2>Bem-vindo de volta.</h2>
+
           <p className="form-description">
             Entre com suas credenciais para acessar sua conta.
           </p>
 
           <form onSubmit={handleLogin}>
             <label htmlFor="email">E-mail</label>
+
             <input
               id="email"
               type="email"
@@ -651,19 +823,30 @@ export default function App() {
                 onChange={e => setPassword(e.target.value)}
                 required
               />
+
               <button
                 type="button"
                 className="eye-button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label="Mostrar ou ocultar senha"
               >
-                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                {showPassword
+                  ? <EyeOff size={19} />
+                  : <Eye size={19} />}
               </button>
             </div>
 
-            {message && <div className="error-message">{message}</div>}
+            {message && (
+              <div className="error-message">
+                {message}
+              </div>
+            )}
 
-            <button type="submit" className="login-button" disabled={loading}>
+            <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
+            >
               {loading ? 'Entrando...' : 'Acessar minha conta'}
               <ArrowRight size={18} />
             </button>
@@ -678,6 +861,7 @@ export default function App() {
             <span>© 2026 Banco Esperanza</span>
             <span>ES · USD</span>
           </div>
+
         </div>
       </section>
     </main>
