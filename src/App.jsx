@@ -1,17 +1,36 @@
 
 function CitizensSection() {
+  const STORAGE_KEY = 'esperanza_citizen_form';
+
   const [citizens, setCitizens] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
-  const [form, setForm] = useState({
-    full_name: '',
-    email: '',
-    document_number: '',
-    phone: '',
-    address: '',
-    city: 'Esperanza'
+  const [form, setForm] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+
+      return saved
+        ? JSON.parse(saved)
+        : {
+            full_name: '',
+            email: '',
+            document_number: '',
+            phone: '',
+            address: '',
+            city: 'Esperanza'
+          };
+    } catch {
+      return {
+        full_name: '',
+        email: '',
+        document_number: '',
+        phone: '',
+        address: '',
+        city: 'Esperanza'
+      };
+    }
   });
 
   async function loadCitizens() {
@@ -31,6 +50,10 @@ function CitizensSection() {
 
     setLoading(false);
   }
+
+  useEffect(() => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(form));
+  }, [form]);
 
   useEffect(() => {
     loadCitizens();
@@ -80,14 +103,17 @@ function CitizensSection() {
         `Cidadão cadastrado! Código de acesso: ${data.citizen_code}`
       );
 
-      setForm({
+      const emptyForm = {
         full_name: '',
         email: '',
         document_number: '',
         phone: '',
         address: '',
         city: 'Esperanza'
-      });
+      };
+
+      setForm(emptyForm);
+      sessionStorage.removeItem(STORAGE_KEY);
 
       await loadCitizens();
     }
