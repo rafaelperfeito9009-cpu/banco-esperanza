@@ -623,7 +623,7 @@ function CitizenDashboard({ user, onLogout }) {
 
         <span className="form-overline">BANCO ESPERANZA</span>
         <h1>Bem-vindo ao Esperanza.</h1>
-<ChangePasswordSection />
+
         {loading ? (
           <p>Carregando seus dados bancários...</p>
         ) : (
@@ -680,6 +680,10 @@ function CitizenDashboard({ user, onLogout }) {
           </>
         )}
 
+        {!loading && citizen && (
+          <ChangePasswordSection />
+        )}
+        
         <button onClick={onLogout} className="login-button">
           <LogOut size={18} />
           Sair da conta
