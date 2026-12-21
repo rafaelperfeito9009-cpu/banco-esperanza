@@ -197,6 +197,263 @@ function CitizensSection() {
 }
 
 // ========================================
+// SEÇÃO DE CONTAS BANCÁRIAS
+// ========================================
+
+function AccountsSection() {
+  const [citizens, setCitizens] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [citizenId, setCitizenId] = useState('');
+  const [initialBalance, setInitialBalance] = useState('0');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function loadData() {
+    setLoading(true);
+
+    const [citizensResult, accountsResult] = await Promise.all([
+      supabase
+        .from('citizens')
+        .select('id, full_name, character_name, citizen_code, active')
+        .eq('active', true)
+        .order('full_name', { ascending: true }),
+
+      supabase
+        .from('bank_accounts')
+        .select(`
+          id,
+          citizen_id,
+          account_number,
+          balance,
+          currency,
+          status,
+          created_at,
+          citizens (
+            full_name,
+            character_name,
+            citizen_code
+          )
+        `)
+        .order('created_at', { ascending: false })
+    ]);
+
+    if (citizensResult.error) {
+      console.error('Erro ao carregar cidadãos:', citizensResult.error);
+      setMessage('Erro ao carregar cidadãos: ' + citizensResult.error.message);
+    } else {
+      setCitizens(citizensResult.data || []);
+    }
+
+    if (accountsResult.error) {
+      console.error('Erro ao carregar contas:', accountsResult.error);
+      setMessage('Erro ao carregar contas: ' + accountsResult.error.message);
+    } else {
+      setAccounts(accountsResult.data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setMessage('');
+
+    if (!citizenId) {
+      setMessage('Selecione um cidadão.');
+      return;
+    }
+
+    const balance = Number(initialBalance);
+
+    if (!Number.isFinite(balance) || balance < 0) {
+      setMessage('Informe um saldo inicial válido.');
+      return;
+    }
+
+    setSaving(true);
+
+    const { data, error } = await supabase
+      .from('bank_accounts')
+      .insert([{
+        citizen_id: citizenId,
+        balance,
+        currency: 'USD',
+        status: 'active'
+      }])
+      .select('account_number')
+      .single();
+
+    if (error) {
+      console.error('Erro ao criar conta:', error);
+      setMessage('Erro ao criar conta: ' + error.message);
+    } else {
+      setMessage(
+        `Conta criada com sucesso! Número: ${data.account_number}`
+      );
+
+      setCitizenId('');
+      setInitialBalance('0');
+
+      await loadData();
+    }
+
+    setSaving(false);
+  }
+
+  function formatMoney(value) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(value || 0));
+  }
+
+  return (
+    <div className="accounts-section">
+
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>Abrir conta bancária</h3>
+            <p>Crie uma conta para um cidadão cadastrado.</p>
+          </div>
+        </div>
+
+        {citizens.length === 0 && !loading ? (
+          <div className="empty-state">
+            <Users size={28} />
+            <strong>Nenhum cidadão disponível</strong>
+            <span>Cadastre um cidadão antes de abrir uma conta.</span>
+          </div>
+        ) : (
+          <form className="citizen-form" onSubmit={handleSubmit}>
+            <label htmlFor="account-citizen">Titular da conta *</label>
+
+            <select
+              id="account-citizen"
+              value={citizenId}
+              onChange={event => setCitizenId(event.target.value)}
+              required
+            >
+              <option value="">Selecione um cidadão</option>
+
+              {citizens.map(citizen => (
+                <option key={citizen.id} value={citizen.id}>
+                  {citizen.full_name || citizen.character_name}
+                  {' · '}
+                  {citizen.citizen_code || 'Sem código'}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="initial-balance">
+              Depósito inicial (USD)
+            </label>
+
+            <input
+              id="initial-balance"
+              type="number"
+              min="0"
+              step="0.01"
+              value={initialBalance}
+              onChange={event => setInitialBalance(event.target.value)}
+              placeholder="0.00"
+            />
+
+            {message && (
+              <p className="citizen-message">{message}</p>
+            )}
+
+            <button
+              type="submit"
+              className="login-button citizen-submit"
+              disabled={saving || loading || citizens.length === 0}
+            >
+              {saving ? 'Criando conta...' : 'Abrir conta bancária'}
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>Contas bancárias</h3>
+            <p>{accounts.length} conta(s) encontrada(s)</p>
+          </div>
+
+          <button
+            type="button"
+            className="text-link"
+            onClick={loadData}
+            disabled={loading}
+          >
+            Atualizar
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="empty-state">
+            Carregando contas bancárias...
+          </div>
+        ) : accounts.length === 0 ? (
+          <div className="empty-state">
+            <Wallet size={28} />
+            <strong>Nenhuma conta bancária</strong>
+            <span>As contas abertas aparecerão aqui.</span>
+          </div>
+        ) : (
+          <div className="citizens-list">
+            {accounts.map(account => {
+              const holder = account.citizens;
+              const holderName = holder?.full_name ||
+                holder?.character_name ||
+                'Titular não identificado';
+
+              return (
+                <div className="citizen-row" key={account.id}>
+                  <div className="citizen-avatar">
+                    <Wallet size={20} />
+                  </div>
+
+                  <div className="citizen-details">
+                    <strong>{holderName}</strong>
+
+                    <span>
+                      Conta: {account.account_number}
+                    </span>
+
+                    <span>
+                      Código: {holder?.citizen_code || 'Não informado'}
+                    </span>
+
+                    <strong>
+                      {formatMoney(account.balance)}
+                    </strong>
+
+                    <small>
+                      {account.status === 'active'
+                        ? 'Conta ativa'
+                        : account.status === 'blocked'
+                          ? 'Conta bloqueada'
+                          : 'Conta encerrada'}
+                    </small>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+// ========================================
 // APLICATIVO PRINCIPAL
 // ========================================
 
@@ -622,7 +879,7 @@ export default function App() {
               </section>
             </div>
 
-            {/* CIDADÃOS: PERMANECE MONTADO AO TROCAR DE ABA */}
+            {/* CIDADÃOS */}
 
             <div
               style={{
@@ -632,9 +889,19 @@ export default function App() {
               <CitizensSection />
             </div>
 
+            {/* CONTAS BANCÁRIAS */}
+
+            <div
+              style={{
+                display: activePage === 'accounts' ? 'block' : 'none'
+              }}
+            >
+              <AccountsSection />
+            </div>
+
             {/* DEMAIS SEÇÕES */}
 
-            {['accounts', 'salaries', 'transfers', 'history', 'settings'].map(
+            {['salaries', 'transfers', 'history', 'settings'].map(
               pageId => {
                 const page = menuItems.find(item => item.id === pageId);
                 const Icon = page.icon;
