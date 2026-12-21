@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import {
@@ -13,50 +14,64 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [message, setMessage] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
-const [checkingAdmin, setCheckingAdmin] = useState(true);
+  const [checkingAdmin, setCheckingAdmin] = useState(true);
 
+  // Verificar sessão do usuário
   useEffect(() => {
     if (!supabase) return;
-    useEffect(() => {
-  async function checkAdmin() {
-    if (!user) {
-      setIsAdmin(false);
-      setCheckingAdmin(false);
-      return;
-    }
-
-    setCheckingAdmin(true);
-
-    const { data, error } = await supabase
-      .from('admin_users')
-      .select('user_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (error) {
-      console.error('Erro ao verificar administrador:', error);
-      setIsAdmin(false);
-    } else {
-      setIsAdmin(!!data);
-    }
-
-    setCheckingAdmin(false);
-  }
-
-  checkAdmin();
-}, [user]);
 
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user ?? null);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => setUser(session?.user ?? null)
+      (_event, session) => {
+        setUser(session?.user ?? null);
+      }
     );
 
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // Verificar se o usuário é administrador
+  useEffect(() => {
+    let active = true;
+
+    async function checkAdmin() {
+      if (!user) {
+        setIsAdmin(false);
+        setCheckingAdmin(false);
+        return;
+      }
+
+      setCheckingAdmin(true);
+
+      const { data, error } = await supabase
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error) {
+        console.error('Erro ao verificar administrador:', error);
+        setIsAdmin(false);
+      } else {
+        setIsAdmin(!!data);
+      }
+
+      setCheckingAdmin(false);
+    }
+
+    checkAdmin();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  // Login
   async function handleLogin(event) {
     event.preventDefault();
     setMessage('');
@@ -73,59 +88,65 @@ const [checkingAdmin, setCheckingAdmin] = useState(true);
       password
     });
 
-    if (error) setMessage(error.message);
+    if (error) {
+      setMessage(error.message);
+    }
 
     setLoading(false);
   }
 
+  // Logout
   async function handleLogout() {
     await supabase.auth.signOut();
     setUser(null);
+    setIsAdmin(false);
   }
 
+  // Área após login
   if (user) {
     return (
       <main className="logged-page">
         <div className="logged-card">
-  <Landmark size={42} />
-
-  <h1>Bem-vindo ao Esperanza</h1>
-
-  <p>Sua sessão está autenticada.</p>
-
-  <p className="user-email">{user.email}</p>
-
-  {checkingAdmin ? (
-    <p>Verificando permissões...</p>
-  ) : isAdmin ? (
-    <>
-      <h2>Administrador</h2>
-      <p>Você tem acesso administrativo ao Banco Esperanza.</p>
-      <button className="login-button">
-        Acessar painel administrativo
-      </button>
-    </>
-  ) : (
-    <p>Acesso de cidadão.</p>
-  )}
-
-  <button onClick={handleLogout} className="login-button">
-    Sair da conta
-  </button>
-</div>
           <Landmark size={42} />
+
           <h1>Bem-vindo ao Esperanza</h1>
+
           <p>Sua sessão está autenticada.</p>
+
           <p className="user-email">{user.email}</p>
-          <button onClick={handleLogout} className="login-button">
+
+          {checkingAdmin ? (
+            <p>Verificando permissões...</p>
+          ) : isAdmin ? (
+            <>
+              <h2>Administrador</h2>
+
+              <p>
+                Você tem acesso administrativo
+                ao Banco Esperanza.
+              </p>
+
+              <p>Painel administrativo em preparação.</p>
+            </>
+          ) : (
+            <>
+              <h2>Cidadão</h2>
+              <p>Você está acessando como cidadão.</p>
+            </>
+          )}
+
+          <button
+            onClick={handleLogout}
+            className="login-button"
+          >
             Sair da conta
           </button>
-          <small>O painel bancário será disponibilizado na próxima etapa.</small>
         </div>
       </main>
     );
   }
 
+  // Tela de login
   return (
     <main className="login-page">
       <section className="brand-panel">
@@ -134,8 +155,14 @@ const [checkingAdmin, setCheckingAdmin] = useState(true);
             <Landmark size={43} strokeWidth={1.4} />
           </div>
 
-          <span className="brand-overline">ESTABLISHED · ESPERANZA</span>
-          <h1>Banco<br /><span>Esperanza</span></h1>
+          <span className="brand-overline">
+            ESTABLISHED · ESPERANZA
+          </span>
+
+          <h1>
+            Banco<br />
+            <span>Esperanza</span>
+          </h1>
 
           <div className="gold-line" />
 
@@ -161,14 +188,19 @@ const [checkingAdmin, setCheckingAdmin] = useState(true);
             <LockKeyhole size={22} />
           </div>
 
-          <span className="form-overline">ACESSO AO INTERNET BANKING</span>
+          <span className="form-overline">
+            ACESSO AO INTERNET BANKING
+          </span>
+
           <h2>Bem-vindo de volta.</h2>
+
           <p className="form-description">
             Entre com suas credenciais para acessar sua conta.
           </p>
 
           <form onSubmit={handleLogin}>
             <label htmlFor="email">E-mail</label>
+
             <input
               id="email"
               type="email"
@@ -191,17 +223,24 @@ const [checkingAdmin, setCheckingAdmin] = useState(true);
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+
               <button
                 type="button"
                 className="eye-button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label="Mostrar ou ocultar senha"
               >
-                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                {showPassword
+                  ? <EyeOff size={19} />
+                  : <Eye size={19} />}
               </button>
             </div>
 
-            {message && <div className="error-message">{message}</div>}
+            {message && (
+              <div className="error-message">
+                {message}
+              </div>
+            )}
 
             <button
               type="submit"
