@@ -33,6 +33,208 @@ const menuItems = [
   { id: 'settings', label: 'Configurações', icon: Settings }
 ];
 
+function CitizensSection() {
+  const [citizens, setCitizens] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [form, setForm] = useState({
+    full_name: '',
+    email: '',
+    document_number: '',
+    phone: '',
+    address: '',
+    city: 'Esperanza'
+  });
+
+  async function loadCitizens() {
+    setLoading(true);
+    setMessage('');
+
+    const { data, error } = await supabase
+      .from('citizens')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error(error);
+      setMessage('Não foi possível carregar os cidadãos.');
+    } else {
+      setCitizens(data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadCitizens();
+  }, []);
+
+  function updateField(event) {
+    setForm({
+      ...form,
+      [event.target.name]: event.target.value
+    });
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSaving(true);
+    setMessage('');
+
+    const { error } = await supabase
+      .from('citizens')
+      .insert([{
+        full_name: form.full_name.trim(),
+        email: form.email.trim() || null,
+        document_number: form.document_number.trim() || null,
+        phone: form.phone.trim() || null,
+        address: form.address.trim() || null,
+        city: form.city.trim() || 'Esperanza'
+      }]);
+
+    if (error) {
+      console.error(error);
+      setMessage(
+        error.code === '23505'
+          ? 'Este documento já está cadastrado.'
+          : 'Erro ao cadastrar cidadão: ' + error.message
+      );
+    } else {
+      setMessage('Cidadão cadastrado com sucesso!');
+      setForm({
+        full_name: '',
+        email: '',
+        document_number: '',
+        phone: '',
+        address: '',
+        city: 'Esperanza'
+      });
+      await loadCitizens();
+    }
+
+    setSaving(false);
+  }
+
+  return (
+    <div className="citizens-section">
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>Novo cidadão</h3>
+            <p>Cadastre os dados pessoais do cidadão.</p>
+          </div>
+        </div>
+
+        <form className="citizen-form" onSubmit={handleSubmit}>
+          <label>Nome completo *</label>
+          <input
+            name="full_name"
+            value={form.full_name}
+            onChange={updateField}
+            placeholder="Nome completo"
+            required
+          />
+
+          <label>E-mail</label>
+          <input
+            name="email"
+            type="email"
+            value={form.email}
+            onChange={updateField}
+            placeholder="email@exemplo.com"
+          />
+
+          <label>Documento</label>
+          <input
+            name="document_number"
+            value={form.document_number}
+            onChange={updateField}
+            placeholder="Número de identificação"
+          />
+
+          <label>Telefone</label>
+          <input
+            name="phone"
+            value={form.phone}
+            onChange={updateField}
+            placeholder="Telefone"
+          />
+
+          <label>Endereço</label>
+          <input
+            name="address"
+            value={form.address}
+            onChange={updateField}
+            placeholder="Rua, número e bairro"
+          />
+
+          <label>Cidade</label>
+          <input
+            name="city"
+            value={form.city}
+            onChange={updateField}
+            placeholder="Cidade"
+          />
+
+          {message && <p className="citizen-message">{message}</p>}
+
+          <button
+            type="submit"
+            className="login-button citizen-submit"
+            disabled={saving}
+          >
+            {saving ? 'Salvando...' : 'Cadastrar cidadão'}
+          </button>
+        </form>
+      </section>
+
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>Cidadãos cadastrados</h3>
+            <p>{citizens.length} registro(s) encontrado(s)</p>
+          </div>
+
+          <button className="text-link" onClick={loadCitizens}>
+            Atualizar
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="empty-state">
+            Carregando cidadãos...
+          </div>
+        ) : citizens.length === 0 ? (
+          <div className="empty-state">
+            <Users size={28} />
+            <strong>Nenhum cidadão cadastrado</strong>
+            <span>Os novos cadastros aparecerão aqui.</span>
+          </div>
+        ) : (
+          <div className="citizens-list">
+            {citizens.map(citizen => (
+              <div className="citizen-row" key={citizen.id}>
+                <div className="citizen-avatar">
+                  {citizen.full_name.charAt(0).toUpperCase()}
+                </div>
+                <div className="citizen-details">
+                  <strong>{citizen.full_name}</strong>
+                  <span>{citizen.email || 'Sem e-mail informado'}</span>
+                  <small>
+                    {citizen.document_number || 'Sem documento'} · {citizen.city}
+                  </small>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+
 export default function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
