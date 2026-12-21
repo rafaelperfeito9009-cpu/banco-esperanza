@@ -2,24 +2,10 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import {
-  Landmark,
-  LayoutDashboard,
-  Users,
-  Wallet,
-  Banknote,
-  ArrowLeftRight,
-  History,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  ShieldCheck,
-  Eye,
-  EyeOff,
-  ArrowRight,
-  LockKeyhole,
-  Bell,
-  ChevronRight
+  Landmark, LayoutDashboard, Users, Wallet, Banknote,
+  ArrowLeftRight, History, Settings, LogOut, Menu, X,
+  ShieldCheck, Eye, EyeOff, ArrowRight, LockKeyhole,
+  Bell, ChevronRight
 } from 'lucide-react';
 
 const menuItems = [
@@ -43,12 +29,17 @@ function CitizensSection() {
   const [message, setMessage] = useState('');
   const [fullName, setFullName] = useState('');
 
+  const [selectedCitizen, setSelectedCitizen] = useState('');
+  const [temporaryPassword, setTemporaryPassword] = useState('');
+  const [creatingAccess, setCreatingAccess] = useState(false);
+  const [accessMessage, setAccessMessage] = useState('');
+
   async function loadCitizens() {
     setLoading(true);
 
     const { data, error } = await supabase
       .from('citizens')
-      .select('id, character_name, full_name, citizen_code, created_at, active')
+      .select('id, character_name, full_name, citizen_code, auth_user_id, created_at, active')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -91,7 +82,7 @@ function CitizensSection() {
       setMessage('Erro ao cadastrar cidadão: ' + error.message);
     } else {
       setMessage(
-        `Cidadão cadastrado! Código de acesso: ${data.citizen_code}`
+        `Cidadão cadastrado! Código: ${data.citizen_code}`
       );
 
       setFullName('');
@@ -100,6 +91,56 @@ function CitizensSection() {
 
     setSaving(false);
   }
+
+  async function handleCreateAccess(event) {
+    event.preventDefault();
+    setAccessMessage('');
+
+    if (!selectedCitizen) {
+      setAccessMessage('Selecione um cidadão.');
+      return;
+    }
+
+    if (temporaryPassword.length < 10) {
+      setAccessMessage('A senha precisa ter pelo menos 10 caracteres.');
+      return;
+    }
+
+    setCreatingAccess(true);
+
+    const { data, error } = await supabase.functions.invoke(
+      'create-citizen-access',
+      {
+        body: {
+          citizen_id: selectedCitizen,
+          password: temporaryPassword
+        }
+      }
+    );
+
+    if (error) {
+      console.error('Erro ao criar acesso:', error);
+      setAccessMessage(
+        error.message || 'Não foi possível criar o acesso.'
+      );
+    } else if (data?.error) {
+      setAccessMessage(data.error);
+    } else {
+      setAccessMessage(
+        `Acesso criado! Código do cidadão: ${data.citizen_code}. Entregue a senha provisória ao cidadão.`
+      );
+
+      setSelectedCitizen('');
+      setTemporaryPassword('');
+      await loadCitizens();
+    }
+
+    setCreatingAccess(false);
+  }
+
+  const citizensWithoutAccess = citizens.filter(
+    citizen => !citizen.auth_user_id && citizen.active
+  );
 
   return (
     <div className="citizens-section">
@@ -116,9 +157,8 @@ function CitizensSection() {
           <label>Nome completo *</label>
 
           <input
-            name="full_name"
             value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
+            onChange={event => setFullName(event.target.value)}
             placeholder="Nome completo do cidadão"
             required
           />
@@ -140,6 +180,73 @@ function CitizensSection() {
       <section className="panel-card">
         <div className="panel-heading">
           <div>
+            <h3>Criar acesso ao internet banking</h3>
+            <p>Defina uma senha provisória para um cidadão cadastrado.</p>
+          </div>
+        </div>
+
+        <form className="citizen-form" onSubmit={handleCreateAccess}>
+          <label htmlFor="access-citizen">Cidadão *</label>
+
+          <select
+            id="access-citizen"
+            value={selectedCitizen}
+            onChange={event => setSelectedCitizen(event.target.value)}
+            required
+          >
+            <option value="">Selecione um cidadão</option>
+
+            {citizensWithoutAccess.map(citizen => (
+              <option key={citizen.id} value={citizen.id}>
+                {citizen.full_name || citizen.character_name}
+                {' · '}
+                {citizen.citizen_code}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="temporary-password">
+            Senha provisória *
+          </label>
+
+          <input
+            id="temporary-password"
+            type="password"
+            value={temporaryPassword}
+            onChange={event => setTemporaryPassword(event.target.value)}
+            placeholder="Mínimo de 10 caracteres"
+            minLength={10}
+            autoComplete="new-password"
+            required
+          />
+
+          <small>
+            O cidadão utilizará seu código ESP e esta senha para entrar.
+          </small>
+
+          {accessMessage && (
+            <p className="citizen-message">{accessMessage}</p>
+          )}
+
+          <button
+            type="submit"
+            className="login-button citizen-submit"
+            disabled={creatingAccess || citizensWithoutAccess.length === 0}
+          >
+            {creatingAccess ? 'Criando acesso...' : 'Criar acesso do cidadão'}
+          </button>
+
+          {citizensWithoutAccess.length === 0 && !loading && (
+            <small>
+              Todos os cidadãos ativos já possuem acesso ou ainda não há cadastros.
+            </small>
+          )}
+        </form>
+      </section>
+
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
             <h3>Cidadãos cadastrados</h3>
             <p>{citizens.length} registro(s) encontrado(s)</p>
           </div>
@@ -155,9 +262,7 @@ function CitizensSection() {
         </div>
 
         {loading ? (
-          <div className="empty-state">
-            Carregando cidadãos...
-          </div>
+          <div className="empty-state">Carregando cidadãos...</div>
         ) : citizens.length === 0 ? (
           <div className="empty-state">
             <Users size={28} />
@@ -166,7 +271,7 @@ function CitizensSection() {
           </div>
         ) : (
           <div className="citizens-list">
-            {citizens.map((citizen) => (
+            {citizens.map(citizen => (
               <div className="citizen-row" key={citizen.id}>
                 <div className="citizen-avatar">
                   {(citizen.full_name || citizen.character_name || '?')
@@ -180,11 +285,13 @@ function CitizensSection() {
                   </strong>
 
                   <span>
-                    Código de acesso: {citizen.citizen_code || 'Não gerado'}
+                    Código: {citizen.citizen_code || 'Não gerado'}
                   </span>
 
                   <small>
-                    {citizen.active ? 'Conta ativa' : 'Conta inativa'}
+                    {citizen.active ? 'Cidadão ativo' : 'Cidadão inativo'}
+                    {' · '}
+                    {citizen.auth_user_id ? 'Acesso criado' : 'Sem acesso'}
                   </small>
                 </div>
               </div>
@@ -239,14 +346,12 @@ function AccountsSection() {
     ]);
 
     if (citizensResult.error) {
-      console.error('Erro ao carregar cidadãos:', citizensResult.error);
       setMessage('Erro ao carregar cidadãos: ' + citizensResult.error.message);
     } else {
       setCitizens(citizensResult.data || []);
     }
 
     if (accountsResult.error) {
-      console.error('Erro ao carregar contas:', accountsResult.error);
       setMessage('Erro ao carregar contas: ' + accountsResult.error.message);
     } else {
       setAccounts(accountsResult.data || []);
@@ -289,7 +394,6 @@ function AccountsSection() {
       .single();
 
     if (error) {
-      console.error('Erro ao criar conta:', error);
       setMessage('Erro ao criar conta: ' + error.message);
     } else {
       setMessage(
@@ -298,7 +402,6 @@ function AccountsSection() {
 
       setCitizenId('');
       setInitialBalance('0');
-
       await loadData();
     }
 
@@ -314,7 +417,6 @@ function AccountsSection() {
 
   return (
     <div className="accounts-section">
-
       <section className="panel-card">
         <div className="panel-heading">
           <div>
@@ -361,7 +463,6 @@ function AccountsSection() {
               step="0.01"
               value={initialBalance}
               onChange={event => setInitialBalance(event.target.value)}
-              placeholder="0.00"
             />
 
             {message && (
@@ -397,9 +498,7 @@ function AccountsSection() {
         </div>
 
         {loading ? (
-          <div className="empty-state">
-            Carregando contas bancárias...
-          </div>
+          <div className="empty-state">Carregando contas bancárias...</div>
         ) : accounts.length === 0 ? (
           <div className="empty-state">
             <Wallet size={28} />
@@ -422,19 +521,9 @@ function AccountsSection() {
 
                   <div className="citizen-details">
                     <strong>{holderName}</strong>
-
-                    <span>
-                      Conta: {account.account_number}
-                    </span>
-
-                    <span>
-                      Código: {holder?.citizen_code || 'Não informado'}
-                    </span>
-
-                    <strong>
-                      {formatMoney(account.balance)}
-                    </strong>
-
+                    <span>Conta: {account.account_number}</span>
+                    <span>Código: {holder?.citizen_code || 'Não informado'}</span>
+                    <strong>{formatMoney(account.balance)}</strong>
                     <small>
                       {account.status === 'active'
                         ? 'Conta ativa'
@@ -454,16 +543,168 @@ function AccountsSection() {
 }
 
 // ========================================
+// PAINEL DO CIDADÃO
+// ========================================
+
+function CitizenDashboard({ user, onLogout }) {
+  const [citizen, setCitizen] = useState(null);
+  const [accounts, setAccounts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadCitizenData() {
+      setLoading(true);
+
+      const { data: citizenData, error: citizenError } = await supabase
+        .from('citizens')
+        .select('id, full_name, character_name, citizen_code, active')
+        .eq('auth_user_id', user.id)
+        .maybeSingle();
+
+      if (!mounted) return;
+
+      if (citizenError || !citizenData) {
+        setMessage('Não foi possível localizar seu cadastro de cidadão.');
+        setLoading(false);
+        return;
+      }
+
+      if (!citizenData.active) {
+        setMessage('Seu cadastro está inativo. Entre em contato com o banco.');
+        setLoading(false);
+        return;
+      }
+
+      setCitizen(citizenData);
+
+      const { data: accountData, error: accountError } = await supabase
+        .from('bank_accounts')
+        .select('id, account_number, balance, currency, status, created_at')
+        .eq('citizen_id', citizenData.id)
+        .order('created_at', { ascending: false });
+
+      if (!mounted) return;
+
+      if (accountError) {
+        setMessage('Não foi possível carregar suas contas bancárias.');
+      } else {
+        setAccounts(accountData || []);
+      }
+
+      setLoading(false);
+    }
+
+    loadCitizenData();
+
+    return () => {
+      mounted = false;
+    };
+  }, [user.id]);
+
+  function formatMoney(value) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(value || 0));
+  }
+
+  const totalBalance = accounts.reduce(
+    (total, account) => total + Number(account.balance || 0),
+    0
+  );
+
+  return (
+    <main className="logged-page">
+      <div className="logged-card citizen-dashboard-card">
+        <Landmark size={42} />
+
+        <span className="form-overline">BANCO ESPERANZA</span>
+        <h1>Bem-vindo ao Esperanza.</h1>
+
+        {loading ? (
+          <p>Carregando seus dados bancários...</p>
+        ) : (
+          <>
+            {message && <p className="citizen-message">{message}</p>}
+
+            {citizen && (
+              <>
+                <p>
+                  Olá, <strong>{citizen.full_name || citizen.character_name}</strong>.
+                </p>
+
+                <p className="user-email">
+                  Código: {citizen.citizen_code}
+                </p>
+
+                <section className="panel-card">
+                  <span>Saldo total</span>
+                  <h2>{formatMoney(totalBalance)}</h2>
+                  <small>{accounts.length} conta(s) bancária(s)</small>
+                </section>
+
+                <section className="panel-card">
+                  <h3>Minhas contas</h3>
+
+                  {accounts.length === 0 ? (
+                    <p>Nenhuma conta bancária vinculada ao seu cadastro.</p>
+                  ) : (
+                    <div className="citizens-list">
+                      {accounts.map(account => (
+                        <div className="citizen-row" key={account.id}>
+                          <div className="citizen-avatar">
+                            <Wallet size={20} />
+                          </div>
+
+                          <div className="citizen-details">
+                            <strong>{account.account_number}</strong>
+                            <span>{formatMoney(account.balance)}</span>
+                            <small>
+                              {account.status === 'active'
+                                ? 'Conta ativa'
+                                : account.status === 'blocked'
+                                  ? 'Conta bloqueada'
+                                  : 'Conta encerrada'}
+                            </small>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </>
+        )}
+
+        <button onClick={onLogout} className="login-button">
+          <LogOut size={18} />
+          Sair da conta
+        </button>
+      </div>
+    </main>
+  );
+}
+
+// ========================================
 // APLICATIVO PRINCIPAL
 // ========================================
 
 export default function App() {
+  const [loginType, setLoginType] = useState('admin');
+
   const [email, setEmail] = useState('');
+  const [citizenCode, setCitizenCode] = useState('');
   const [password, setPassword] = useState('');
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
   const [message, setMessage] = useState('');
+
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(true);
   const [activePage, setActivePage] = useState('overview');
@@ -473,10 +714,7 @@ export default function App() {
     if (!supabase) return;
 
     supabase.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        console.error('Erro ao recuperar sessão:', error);
-      }
-
+      if (error) console.error('Erro ao recuperar sessão:', error);
       setUser(data?.session?.user ?? null);
     });
 
@@ -537,13 +775,47 @@ export default function App() {
 
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
+    try {
+      if (loginType === 'admin') {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password
+        });
 
-    if (error) {
-      setMessage(error.message);
+        if (error) {
+          setMessage('E-mail ou senha incorretos.');
+        }
+      } else {
+        const { data, error } = await supabase.functions.invoke(
+          'citizen-login',
+          {
+            body: {
+              citizen_code: citizenCode.trim().toUpperCase(),
+              password
+            }
+          }
+        );
+
+        if (error) {
+          setMessage('Não foi possível entrar. Confira seu código e senha.');
+        } else if (data?.error) {
+          setMessage(data.error);
+        } else if (data?.access_token && data?.refresh_token) {
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token
+          });
+
+          if (sessionError) {
+            setMessage('Não foi possível iniciar sua sessão.');
+          }
+        } else {
+          setMessage('Resposta inválida do serviço de autenticação.');
+        }
+      }
+    } catch (error) {
+      console.error('Erro no login:', error);
+      setMessage('Ocorreu um erro ao tentar entrar.');
     }
 
     setLoading(false);
@@ -555,6 +827,10 @@ export default function App() {
     setUser(null);
     setIsAdmin(false);
     setActivePage('overview');
+    setEmail('');
+    setCitizenCode('');
+    setPassword('');
+    setMessage('');
   }
 
   if (user && checkingAdmin) {
@@ -577,9 +853,7 @@ export default function App() {
 
     return (
       <main className="dashboard">
-
         <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
-
           <div className="sidebar-brand">
             <div className="sidebar-logo">
               <Landmark size={28} />
@@ -598,9 +872,7 @@ export default function App() {
             </button>
           </div>
 
-          <div className="sidebar-label">
-            MENU PRINCIPAL
-          </div>
+          <div className="sidebar-label">MENU PRINCIPAL</div>
 
           <nav className="sidebar-nav">
             {menuItems.map(item => {
@@ -638,10 +910,7 @@ export default function App() {
               </div>
             </div>
 
-            <button
-              className="logout-button"
-              onClick={handleLogout}
-            >
+            <button className="logout-button" onClick={handleLogout}>
               <LogOut size={18} />
               Sair da conta
             </button>
@@ -656,10 +925,8 @@ export default function App() {
         )}
 
         <section className="dashboard-main">
-
           <header className="dashboard-header">
             <div className="header-left">
-
               <button
                 className="mobile-menu-button"
                 onClick={() => setMobileMenu(true)}
@@ -668,13 +935,8 @@ export default function App() {
               </button>
 
               <div>
-                <span className="header-overline">
-                  BANCO ESPERANZA
-                </span>
-
-                <h1>
-                  {currentPage?.label || 'Painel administrativo'}
-                </h1>
+                <span className="header-overline">BANCO ESPERANZA</span>
+                <h1>{currentPage?.label || 'Painel administrativo'}</h1>
               </div>
             </div>
 
@@ -694,7 +956,6 @@ export default function App() {
           </header>
 
           <div className="dashboard-content">
-
             {/* VISÃO GERAL */}
 
             <div
@@ -707,12 +968,8 @@ export default function App() {
                   <span className="section-overline">
                     ÁREA ADMINISTRATIVA
                   </span>
-
                   <h2>Bem-vindo ao Esperanza.</h2>
-
-                  <p>
-                    Gerencie as atividades bancárias da cidade.
-                  </p>
+                  <p>Gerencie as atividades bancárias da cidade.</p>
                 </div>
 
                 <div className="welcome-emblem">
@@ -722,44 +979,35 @@ export default function App() {
 
               <div className="stats-grid">
                 <div className="stat-card">
-                  <div className="stat-icon blue">
-                    <Users size={21} />
-                  </div>
+                  <div className="stat-icon blue"><Users size={21} /></div>
                   <span>Cidadãos cadastrados</span>
                   <strong>--</strong>
-                  <small>Aguardando conexão com o banco</small>
+                  <small>Estatísticas em desenvolvimento</small>
                 </div>
 
                 <div className="stat-card">
-                  <div className="stat-icon gold">
-                    <Wallet size={21} />
-                  </div>
+                  <div className="stat-icon gold"><Wallet size={21} /></div>
                   <span>Contas bancárias</span>
                   <strong>--</strong>
-                  <small>Aguardando conexão com o banco</small>
+                  <small>Estatísticas em desenvolvimento</small>
                 </div>
 
                 <div className="stat-card">
-                  <div className="stat-icon green">
-                    <Banknote size={21} />
-                  </div>
+                  <div className="stat-icon green"><Banknote size={21} /></div>
                   <span>Movimentações</span>
                   <strong>--</strong>
-                  <small>Aguardando conexão com o banco</small>
+                  <small>Estatísticas em desenvolvimento</small>
                 </div>
 
                 <div className="stat-card">
-                  <div className="stat-icon purple">
-                    <ArrowLeftRight size={21} />
-                  </div>
+                  <div className="stat-icon purple"><ArrowLeftRight size={21} /></div>
                   <span>Transferências</span>
                   <strong>--</strong>
-                  <small>Aguardando conexão com o banco</small>
+                  <small>Estatísticas em desenvolvimento</small>
                 </div>
               </div>
 
               <div className="dashboard-panels">
-
                 <section className="panel-card">
                   <div className="panel-heading">
                     <div>
@@ -770,30 +1018,10 @@ export default function App() {
 
                   <div className="quick-actions">
                     {[
-                      {
-                        id: 'citizens',
-                        icon: Users,
-                        title: 'Gerenciar cidadãos',
-                        desc: 'Cadastro e administração'
-                      },
-                      {
-                        id: 'accounts',
-                        icon: Wallet,
-                        title: 'Contas bancárias',
-                        desc: 'Consultar e gerenciar contas'
-                      },
-                      {
-                        id: 'salaries',
-                        icon: Banknote,
-                        title: 'Administrar salários',
-                        desc: 'Gerenciar pagamentos'
-                      },
-                      {
-                        id: 'transfers',
-                        icon: ArrowLeftRight,
-                        title: 'Transferências',
-                        desc: 'Movimentações bancárias'
-                      }
+                      { id: 'citizens', icon: Users, title: 'Gerenciar cidadãos', desc: 'Cadastro e administração' },
+                      { id: 'accounts', icon: Wallet, title: 'Contas bancárias', desc: 'Consultar e gerenciar contas' },
+                      { id: 'salaries', icon: Banknote, title: 'Administrar salários', desc: 'Gerenciar pagamentos' },
+                      { id: 'transfers', icon: ArrowLeftRight, title: 'Transferências', desc: 'Movimentações bancárias' }
                     ].map(action => {
                       const Icon = action.icon;
 
@@ -803,15 +1031,11 @@ export default function App() {
                           className="quick-action"
                           onClick={() => setActivePage(action.id)}
                         >
-                          <div className="quick-icon">
-                            <Icon size={20} />
-                          </div>
-
+                          <div className="quick-icon"><Icon size={20} /></div>
                           <div>
                             <strong>{action.title}</strong>
                             <span>{action.desc}</span>
                           </div>
-
                           <ChevronRight size={17} />
                         </button>
                       );
@@ -828,27 +1052,10 @@ export default function App() {
                   </div>
 
                   <div className="system-info">
-                    <div>
-                      <span>Instituição</span>
-                      <strong>Banco Esperanza</strong>
-                    </div>
-
-                    <div>
-                      <span>País</span>
-                      <strong>España</strong>
-                    </div>
-
-                    <div>
-                      <span>Moeda</span>
-                      <strong>USD · Dólar</strong>
-                    </div>
-
-                    <div>
-                      <span>Seu acesso</span>
-                      <strong className="admin-status">
-                        Administrador
-                      </strong>
-                    </div>
+                    <div><span>Instituição</span><strong>Banco Esperanza</strong></div>
+                    <div><span>País</span><strong>España</strong></div>
+                    <div><span>Moeda</span><strong>USD · Dólar</strong></div>
+                    <div><span>Seu acesso</span><strong className="admin-status">Administrador</strong></div>
                   </div>
                 </section>
               </div>
@@ -871,10 +1078,7 @@ export default function App() {
                 <div className="empty-state">
                   <History size={28} />
                   <strong>Nenhuma movimentação disponível</strong>
-                  <span>
-                    O histórico aparecerá aqui quando conectarmos
-                    as transações.
-                  </span>
+                  <span>O histórico será exibido quando conectarmos as transações.</span>
                 </div>
               </section>
             </div>
@@ -889,7 +1093,7 @@ export default function App() {
               <CitizensSection />
             </div>
 
-            {/* CONTAS BANCÁRIAS */}
+            {/* CONTAS */}
 
             <div
               style={{
@@ -901,58 +1105,44 @@ export default function App() {
 
             {/* DEMAIS SEÇÕES */}
 
-            {['salaries', 'transfers', 'history', 'settings'].map(
-              pageId => {
-                const page = menuItems.find(item => item.id === pageId);
-                const Icon = page.icon;
+            {['salaries', 'transfers', 'history', 'settings'].map(pageId => {
+              const page = menuItems.find(item => item.id === pageId);
+              const Icon = page.icon;
 
-                return (
-                  <div
-                    key={pageId}
-                    style={{
-                      display: activePage === pageId ? 'block' : 'none'
-                    }}
-                  >
-                    <section className="panel-card section-placeholder">
-                      <div className="placeholder-icon">
-                        <Icon size={30} />
-                      </div>
-
-                      <span className="section-overline">
-                        BANCO ESPERANZA
-                      </span>
-
-                      <h2>{page.label}</h2>
-
-                      <p>
-                        Esta seção já está criada na estrutura do painel.
-                        As funções serão conectadas ao banco de dados
-                        nas próximas etapas.
-                      </p>
-
-                      <div className="placeholder-note">
-                        <ShieldCheck size={18} />
-                        Área administrativa protegida.
-                      </div>
-
-                      <button
-                        className="back-dashboard"
-                        onClick={() => setActivePage('overview')}
-                      >
-                        Voltar à visão geral
-                        <ArrowRight size={17} />
-                      </button>
-                    </section>
-                  </div>
-                );
-              }
-            )}
+              return (
+                <div
+                  key={pageId}
+                  style={{
+                    display: activePage === pageId ? 'block' : 'none'
+                  }}
+                >
+                  <section className="panel-card section-placeholder">
+                    <div className="placeholder-icon"><Icon size={30} /></div>
+                    <span className="section-overline">BANCO ESPERANZA</span>
+                    <h2>{page.label}</h2>
+                    <p>
+                      Esta seção já está criada na estrutura do painel.
+                      As funções serão conectadas ao banco de dados nas próximas etapas.
+                    </p>
+                    <div className="placeholder-note">
+                      <ShieldCheck size={18} />
+                      Área administrativa protegida.
+                    </div>
+                    <button
+                      className="back-dashboard"
+                      onClick={() => setActivePage('overview')}
+                    >
+                      Voltar à visão geral <ArrowRight size={17} />
+                    </button>
+                  </section>
+                </div>
+              );
+            })}
 
             <footer className="dashboard-footer">
               <span>© 2026 Banco Esperanza</span>
               <span>ES · USD · Sistema administrativo</span>
             </footer>
-
           </div>
         </section>
       </main>
@@ -965,28 +1155,10 @@ export default function App() {
 
   if (user && !isAdmin) {
     return (
-      <main className="logged-page">
-        <div className="logged-card">
-          <Landmark size={42} />
-
-          <h1>Bem-vindo ao Esperanza</h1>
-
-          <p>Sua sessão está autenticada.</p>
-
-          <p className="user-email">{user.email}</p>
-
-          <h2>Cidadão</h2>
-
-          <p>Você está acessando como cidadão.</p>
-
-          <button
-            onClick={handleLogout}
-            className="login-button"
-          >
-            Sair da conta
-          </button>
-        </div>
-      </main>
+      <CitizenDashboard
+        user={user}
+        onLogout={handleLogout}
+      />
     );
   }
 
@@ -996,10 +1168,8 @@ export default function App() {
 
   return (
     <main className="login-page">
-
       <section className="brand-panel">
         <div className="brand-content">
-
           <div className="brand-symbol">
             <Landmark size={43} strokeWidth={1.4} />
           </div>
@@ -1028,7 +1198,6 @@ export default function App() {
 
       <section className="form-panel">
         <div className="form-container">
-
           <div className="mobile-brand">
             <Landmark size={32} />
             <span>ESPERANZA</span>
@@ -1048,18 +1217,62 @@ export default function App() {
             Entre com suas credenciais para acessar sua conta.
           </p>
 
+          <div className="login-type-switch">
+            <button
+              type="button"
+              className={loginType === 'admin' ? 'active' : ''}
+              onClick={() => {
+                setLoginType('admin');
+                setMessage('');
+                setPassword('');
+              }}
+            >
+              Administrador
+            </button>
+
+            <button
+              type="button"
+              className={loginType === 'citizen' ? 'active' : ''}
+              onClick={() => {
+                setLoginType('citizen');
+                setMessage('');
+                setPassword('');
+              }}
+            >
+              Cidadão
+            </button>
+          </div>
+
           <form onSubmit={handleLogin}>
+            {loginType === 'admin' ? (
+              <>
+                <label htmlFor="email">E-mail administrativo</label>
 
-            <label htmlFor="email">E-mail</label>
+                <input
+                  id="email"
+                  type="email"
+                  placeholder="seu@email.com"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  autoComplete="username"
+                  required
+                />
+              </>
+            ) : (
+              <>
+                <label htmlFor="citizen-code">Código do cidadão</label>
 
-            <input
-              id="email"
-              type="email"
-              placeholder="seu@email.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              required
-            />
+                <input
+                  id="citizen-code"
+                  type="text"
+                  placeholder="ESP-0001"
+                  value={citizenCode}
+                  onChange={event => setCitizenCode(event.target.value.toUpperCase())}
+                  autoComplete="username"
+                  required
+                />
+              </>
+            )}
 
             <div className="password-heading">
               <label htmlFor="password">Senha</label>
@@ -1071,7 +1284,8 @@ export default function App() {
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Digite sua senha"
                 value={password}
-                onChange={e => setPassword(e.target.value)}
+                onChange={event => setPassword(event.target.value)}
+                autoComplete="current-password"
                 required
               />
 
@@ -1100,7 +1314,6 @@ export default function App() {
               {loading ? 'Entrando...' : 'Acessar minha conta'}
               <ArrowRight size={18} />
             </button>
-
           </form>
 
           <div className="security-note">
@@ -1112,7 +1325,6 @@ export default function App() {
             <span>© 2026 Banco Esperanza</span>
             <span>ES · USD</span>
           </div>
-
         </div>
       </section>
     </main>
