@@ -12,9 +12,39 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
   const [message, setMessage] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
+const [checkingAdmin, setCheckingAdmin] = useState(true);
 
   useEffect(() => {
     if (!supabase) return;
+    useEffect(() => {
+  async function checkAdmin() {
+    if (!user) {
+      setIsAdmin(false);
+      setCheckingAdmin(false);
+      return;
+    }
+
+    setCheckingAdmin(true);
+
+    const { data, error } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Erro ao verificar administrador:', error);
+      setIsAdmin(false);
+    } else {
+      setIsAdmin(!!data);
+    }
+
+    setCheckingAdmin(false);
+  }
+
+  checkAdmin();
+}, [user]);
 
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user ?? null);
@@ -57,6 +87,32 @@ export default function App() {
     return (
       <main className="logged-page">
         <div className="logged-card">
+  <Landmark size={42} />
+
+  <h1>Bem-vindo ao Esperanza</h1>
+
+  <p>Sua sessão está autenticada.</p>
+
+  <p className="user-email">{user.email}</p>
+
+  {checkingAdmin ? (
+    <p>Verificando permissões...</p>
+  ) : isAdmin ? (
+    <>
+      <h2>Administrador</h2>
+      <p>Você tem acesso administrativo ao Banco Esperanza.</p>
+      <button className="login-button">
+        Acessar painel administrativo
+      </button>
+    </>
+  ) : (
+    <p>Acesso de cidadão.</p>
+  )}
+
+  <button onClick={handleLogout} className="login-button">
+    Sair da conta
+  </button>
+</div>
           <Landmark size={42} />
           <h1>Bem-vindo ao Esperanza</h1>
           <p>Sua sessão está autenticada.</p>
