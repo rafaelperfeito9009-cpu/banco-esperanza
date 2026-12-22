@@ -310,7 +310,6 @@ function CitizensSection() {
 function AccountsSection() {
   const [citizens, setCitizens] = useState([]);
   const [accounts, setAccounts] = useState([]);
-  const [historyRefresh, setHistoryRefresh] = useState(0);
   const [citizenId, setCitizenId] = useState('');
   const [initialBalance, setInitialBalance] = useState('0');
   const [loading, setLoading] = useState(true);
@@ -579,12 +578,11 @@ function FinancialOperationsSection({ salaryOnly = false }) {
       .order('account_number');
 
     if (error) {
-      setMessage('Erro ao carregar contas: ' + error.message);
-      setMessageError(true);
-    } else {
-      setAccounts(data || []);
-setHistoryRefresh(previous => previous + 1);
-    }
+  setMessage('Erro ao carregar contas: ' + error.message);
+  setMessageError(true);
+} else {
+  setAccounts(data || []);
+}
 
     setLoading(false);
   }
@@ -1097,6 +1095,7 @@ function TransactionHistorySection() {
 function CitizenDashboard({ user, onLogout }) {
   const [citizen, setCitizen] = useState(null);
   const [accounts, setAccounts] = useState([]);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
 
@@ -1168,6 +1167,7 @@ function CitizenDashboard({ user, onLogout }) {
     }
 
     setAccounts(data || []);
+    setHistoryRefresh(previous => previous + 1);
   }
   
   function formatMoney(value) {
