@@ -269,6 +269,39 @@ async function handleSaveProfile(event) {
   setSavingProfile(false);
 }
 
+async function toggleCitizenStatus() {
+  const newStatus = !selectedProfile.active;
+
+  const confirmed = window.confirm(
+    newStatus
+      ? 'Deseja reativar este cidadão?'
+      : 'Deseja desativar este cidadão?'
+  );
+
+  if (!confirmed) return;
+
+  const { data, error } = await supabase
+    .from('citizens')
+    .update({ active: newStatus })
+    .eq('id', selectedProfile.id)
+    .select()
+    .single();
+
+  if (error) {
+    setProfileMessage('Erro ao alterar situação: ' + error.message);
+    return;
+  }
+
+  setSelectedProfile(data);
+  setProfileMessage(
+    newStatus
+      ? 'Cidadão reativado com sucesso!'
+      : 'Cidadão desativado com sucesso!'
+  );
+
+  await loadCitizens();
+}
+  
   function formatMoney(value, currency = 'USD') {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -323,6 +356,16 @@ async function handleSaveProfile(event) {
             <p>
               Situação: {selectedProfile.active ? 'Ativo' : 'Inativo'}
             </p>
+
+            <button
+  type="button"
+  className="text-link"
+  onClick={toggleCitizenStatus}
+>
+  {selectedProfile.active
+    ? 'Desativar cidadão'
+    : 'Reativar cidadão'}
+</button>
 
             <p>
               Acesso ao banco: {selectedProfile.auth_user_id ? 'Criado' : 'Não criado'}
