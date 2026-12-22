@@ -301,6 +301,63 @@ async function toggleCitizenStatus() {
 
   await loadCitizens();
 }
+
+  async function toggleAccountStatus(account) {
+  if (account.status === 'closed') return;
+
+  const isBlocking = account.status === 'active';
+
+  let reason = '';
+
+  if (isBlocking) {
+    reason = window.prompt(
+      `Informe o motivo do bloqueio da conta ${account.account_number}:`
+    );
+
+    if (reason === null) return;
+
+    reason = reason.trim();
+
+    if (!reason) {
+      setProfileMessage('É necessário informar o motivo do bloqueio.');
+      return;
+    }
+  } else {
+    const confirmed = window.confirm(
+      `Deseja desbloquear a conta ${account.account_number}?`
+    );
+
+    if (!confirmed) return;
+  }
+
+  const newStatus = isBlocking ? 'blocked' : 'active';
+
+  const { data, error } = await supabase
+    .from('bank_accounts')
+    .update({
+      status: newStatus,
+      block_reason: isBlocking ? reason : null
+    })
+    .eq('id', account.id)
+    .eq('citizen_id', selectedProfile.id)
+    .select('id, account_number, balance, currency, status, created_at, block_reason')
+    .single();
+
+  if (error) {
+    setProfileMessage('Erro ao alterar conta: ' + error.message);
+    return;
+  }
+
+  setProfileAccounts(previous =>
+    previous.map(item => item.id === account.id ? data : item)
+  );
+
+  setProfileMessage(
+    isBlocking
+      ? 'Conta bloqueada com sucesso!'
+      : 'Conta desbloqueada com sucesso!'
+  );
+}
   
   function formatMoney(value, currency = 'USD') {
     return new Intl.NumberFormat('en-US', {
@@ -538,6 +595,27 @@ async function toggleCitizenStatus() {
                     <span>{formatMoney(account.balance, account.currency)}</span>
                     <small>
                       Situação: {account.status}
+                      <small>
+  Situação: {account.status}
+</small>
+
+{account.status === 'blocked' && account.block_reason && (
+  <p>
+    **Motivo do bloqueio:** {account.block_reason}
+  </p>
+)}
+
+{account.status !== 'closed' && (
+  <button
+    type="button"
+    className="text-link"
+    onClick={() => toggleAccountStatus(account)}
+  >
+    {account.status === 'active'
+      ? 'Bloquear conta'
+      : 'Desbloquear conta'}
+  </button>
+)}
                     </small>
                   </div>
                 </div>
@@ -1742,7 +1820,7 @@ function CitizenDashboard({ user, onLogout }) {
 
       const { data: accountData, error: accountError } = await supabase
         .from('bank_accounts')
-        .select('id, account_number, balance, currency, status, created_at')
+        .select('id, account_number, balance, currency, status, created_at, block_reason')
         .eq('citizen_id', citizenData.id)
         .order('created_at', { ascending: false });
 
