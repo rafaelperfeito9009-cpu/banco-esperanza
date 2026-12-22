@@ -1244,6 +1244,7 @@ function CitizenDashboard({ user, onLogout }) {
   accounts={accounts}
   onTransferSuccess={reloadAccounts}
 />
+<CitizenTransactionHistory accounts={accounts} />
               </>
             )}
           </>
@@ -1385,6 +1386,188 @@ function CitizenTransferSection({ accounts, onTransferSuccess }) {
           {loading ? 'Processando...' : 'Realizar transferência'}
         </button>
       </form>
+    </section>
+  );
+}
+
+function CitizenTransactionHistory({ accounts }) {
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+
+  async function loadTransactions() {
+    setLoading(true);
+    setMessage('');
+
+    const accountIds = accounts.map(account => account.id);
+
+    if (accountIds.length === 0) {
+      setTransactions([]);
+      setLoading(false);
+      return;
+    }
+
+    const accountFilter = accountIds.join(',');
+
+    const { data, error } = await supabase
+      .from('transactions')
+      .select(`
+        id,
+        transaction_type,
+        from_account_id,
+        to_account_id,
+        amount_cents,
+        description,
+        status,
+        created_at,
+        from_account:bank_accounts!transactions_from_account_id_fkey (
+          account_number
+        ),
+        to_account:bank_accounts!transactions_to_account_id_fkey (
+          account_number
+        )
+      `)
+      .or(
+        `from_account_id.in.(${accountFilter}),to_account_id.in.(${accountFilter})`
+      )
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) {
+      console.error('Erro ao carregar histórico:', error);
+      setMessage('Não foi possível carregar seu histórico.');
+    } else {
+      setTransactions(data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadTransactions();
+  }, [accounts]);
+
+  function formatMoney(cents) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(cents || 0) / 100);
+  }
+
+  function formatDate(value) {
+    return new Date(value).toLocaleString('pt-BR');
+  }
+
+  function transactionLabel(type) {
+    const labels = {
+      deposit: 'Depósito',
+      withdrawal: 'Saque',
+      transfer: 'Transferência',
+      salary: 'Salário',
+      adjustment: 'Ajuste'
+    };
+
+    return labels[type] || type;
+  }
+
+  function transactionDirection(transaction) {
+    const isOutgoing = accounts.some(
+      account => account.id === transaction.from_account_id
+    );
+
+    const isIncoming = accounts.some(
+      account => account.id === transaction.to_account_id
+    );
+
+    if (transaction.transaction_type === 'transfer') {
+      return isOutgoing ? 'Enviada' : 'Recebida';
+    }
+
+    if (transaction.transaction_type === 'withdrawal') {
+      return 'Saída';
+    }
+
+    if (transaction.transaction_type === 'deposit' ||
+        transaction.transaction_type === 'salary') {
+      return 'Entrada';
+    }
+
+    return isIncoming ? 'Entrada' : 'Saída';
+  }
+
+  return (
+    <section className="panel-card">
+      <div className="panel-heading">
+        <div>
+          <h3>Meu histórico</h3>
+          <p>Suas últimas 100 movimentações bancárias.</p>
+        </div>
+
+        <button
+          type="button"
+          className="text-link"
+          onClick={loadTransactions}
+          disabled={loading}
+        >
+          Atualizar
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="empty-state">Carregando histórico...</div>
+      ) : message ? (
+        <div className="empty-state">{message}</div>
+      ) : transactions.length === 0 ? (
+        <div className="empty-state">
+          <History size={28} />
+          <strong>Nenhuma movimentação encontrada</strong>
+          <span>Suas operações aparecerão aqui.</span>
+        </div>
+      ) : (
+        <div className="citizens-list">
+          {transactions.map(transaction => (
+            <div className="citizen-row" key={transaction.id}>
+              <div className="citizen-avatar">
+                <History size={20} />
+              </div>
+
+              <div className="citizen-details">
+                <strong>
+                  {transactionLabel(transaction.transaction_type)}
+                  {' · '}
+                  {transactionDirection(transaction)}
+                </strong>
+
+                {transaction.from_account && (
+                  <span>
+                    Origem: {transaction.from_account.account_number}
+                  </span>
+                )}
+
+                {transaction.to_account && (
+                  <span>
+                    Destino: {transaction.to_account.account_number}
+                  </span>
+                )}
+
+                <strong>{formatMoney(transaction.amount_cents)}</strong>
+
+                <small>
+                  {transaction.description || 'Sem descrição'}
+                  {' · '}
+                  {formatDate(transaction.created_at)}
+                </small>
+
+                <small>
+                  Status: {transaction.status === 'completed'
+                    ? 'Concluída'
+                    : transaction.status}
+                </small>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
