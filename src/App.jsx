@@ -929,10 +929,17 @@ function FinancialOperationsSection({ salaryOnly = false }) {
 // HISTÓRICO DE TRANSAÇÕES
 // ========================================
 
+
 function TransactionHistorySection() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   async function loadTransactions() {
     setLoading(true);
@@ -1015,12 +1022,69 @@ function TransactionHistorySection() {
     return labels[type] || type;
   }
 
+  const filteredTransactions = transactions.filter(transaction => {
+    const origin = transaction.from_account;
+    const destination = transaction.to_account;
+
+    const searchText = [
+      transaction.description,
+      origin?.account_number,
+      destination?.account_number,
+      origin?.citizens?.full_name,
+      origin?.citizens?.character_name,
+      origin?.citizens?.citizen_code,
+      destination?.citizens?.full_name,
+      destination?.citizens?.character_name,
+      destination?.citizens?.citizen_code
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    const matchesSearch = searchText.includes(search.toLowerCase());
+
+    const matchesType =
+      typeFilter === 'all' ||
+      transaction.transaction_type === typeFilter;
+
+    const matchesStatus =
+      statusFilter === 'all' ||
+      transaction.status === statusFilter;
+
+    const transactionDate = transaction.created_at.slice(0, 10);
+
+    const matchesStartDate =
+      !startDate || transactionDate >= startDate;
+
+    const matchesEndDate =
+      !endDate || transactionDate <= endDate;
+
+    return (
+      matchesSearch &&
+      matchesType &&
+      matchesStatus &&
+      matchesStartDate &&
+      matchesEndDate
+    );
+  });
+
+  function clearFilters() {
+    setSearch('');
+    setTypeFilter('all');
+    setStatusFilter('all');
+    setStartDate('');
+    setEndDate('');
+  }
+
   return (
     <section className="panel-card">
       <div className="panel-heading">
         <div>
           <h3>Histórico de transações</h3>
-          <p>Últimas 100 movimentações bancárias.</p>
+          <p>
+            {filteredTransactions.length} de {transactions.length}
+            {' '}movimentação(ões) exibida(s).
+          </p>
         </div>
 
         <button
@@ -1033,19 +1097,100 @@ function TransactionHistorySection() {
         </button>
       </div>
 
+      <div className="citizen-form">
+        <label htmlFor="transaction-search">
+          Buscar cidadão ou conta
+        </label>
+
+        <input
+          id="transaction-search"
+          type="text"
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+          placeholder="Nome, código, conta ou descrição..."
+        />
+
+        <label htmlFor="history-type">
+          Tipo de movimentação
+        </label>
+
+        <select
+          id="history-type"
+          value={typeFilter}
+          onChange={event => setTypeFilter(event.target.value)}
+        >
+          <option value="all">Todas as movimentações</option>
+          <option value="deposit">Depósitos</option>
+          <option value="withdrawal">Saques</option>
+          <option value="transfer">Transferências</option>
+          <option value="salary">Salários</option>
+          <option value="adjustment">Ajustes</option>
+        </select>
+
+        <label htmlFor="history-status">
+          Status
+        </label>
+
+        <select
+          id="history-status"
+          value={statusFilter}
+          onChange={event => setStatusFilter(event.target.value)}
+        >
+          <option value="all">Todos os status</option>
+          <option value="completed">Concluídas</option>
+          <option value="pending">Pendentes</option>
+          <option value="failed">Falharam</option>
+          <option value="cancelled">Canceladas</option>
+        </select>
+
+        <label htmlFor="history-start">
+          Data inicial
+        </label>
+
+        <input
+          id="history-start"
+          type="date"
+          value={startDate}
+          max={endDate || undefined}
+          onChange={event => setStartDate(event.target.value)}
+        />
+
+        <label htmlFor="history-end">
+          Data final
+        </label>
+
+        <input
+          id="history-end"
+          type="date"
+          value={endDate}
+          min={startDate || undefined}
+          onChange={event => setEndDate(event.target.value)}
+        />
+
+        <button
+          type="button"
+          className="text-link"
+          onClick={clearFilters}
+        >
+          Limpar filtros
+        </button>
+      </div>
+
       {loading ? (
-        <div className="empty-state">Carregando histórico...</div>
+        <div className="empty-state">
+          Carregando histórico...
+        </div>
       ) : message ? (
         <div className="empty-state">{message}</div>
-      ) : transactions.length === 0 ? (
+      ) : filteredTransactions.length === 0 ? (
         <div className="empty-state">
           <History size={28} />
-          <strong>Nenhuma movimentação registrada</strong>
-          <span>As operações aparecerão aqui após serem realizadas.</span>
+          <strong>Nenhuma movimentação encontrada</strong>
+          <span>Experimente alterar os filtros.</span>
         </div>
       ) : (
         <div className="citizens-list">
-          {transactions.map(transaction => (
+          {filteredTransactions.map(transaction => (
             <div className="citizen-row" key={transaction.id}>
               <div className="citizen-avatar">
                 <History size={20} />
