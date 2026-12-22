@@ -2362,6 +2362,16 @@ export default function App() {
   const [activePage, setActivePage] = useState('overview');
   const [mobileMenu, setMobileMenu] = useState(false);
 
+// ESTATÍSTICAS DO PAINEL
+const [dashboardStats, setDashboardStats] = useState({
+  citizens: 0,
+  accounts: 0,
+  transactions: 0,
+  transfers: 0
+});
+
+const [dashboardLoading, setDashboardLoading] = useState(true);
+
   useEffect(() => {
     if (!supabase) return;
 
@@ -2379,6 +2389,60 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  async function loadDashboardStats() {
+  setDashboardLoading(true);
+
+  const [
+    { count: citizensCount, error: citizensError },
+    { count: accountsCount, error: accountsError },
+    { count: transactionsCount, error: transactionsError },
+    { count: transfersCount, error: transfersError }
+  ] = await Promise.all([
+    supabase
+      .from('citizens')
+      .select('*', { count: 'exact', head: true }),
+
+    supabase
+      .from('bank_accounts')
+      .select('*', { count: 'exact', head: true }),
+
+    supabase
+      .from('transactions')
+      .select('*', { count: 'exact', head: true }),
+
+    supabase
+      .from('transactions')
+      .select('*', { count: 'exact', head: true })
+      .eq('transaction_type', 'transfer')
+  ]);
+
+  if (
+    citizensError ||
+    accountsError ||
+    transactionsError ||
+    transfersError
+  ) {
+    console.error('Erro ao carregar estatísticas:', {
+      citizensError,
+      accountsError,
+      transactionsError,
+      transfersError
+    });
+
+    setDashboardLoading(false);
+    return;
+  }
+
+  setDashboardStats({
+    citizens: citizensCount || 0,
+    accounts: accountsCount || 0,
+    transactions: transactionsCount || 0,
+    transfers: transfersCount || 0
+  });
+
+  setDashboardLoading(false);
+}
+  
   useEffect(() => {
     let active = true;
 
@@ -2415,6 +2479,12 @@ export default function App() {
       active = false;
     };
   }, [user]);
+
+  useEffect(() => {
+  if (user && isAdmin) {
+    loadDashboardStats();
+  }
+}, [user, isAdmin]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -2633,29 +2703,37 @@ export default function App() {
                 <div className="stat-card">
                   <div className="stat-icon blue"><Users size={21} /></div>
                   <span>Cidadãos cadastrados</span>
-                  <strong>--</strong>
-                  <small>Estatísticas em desenvolvimento</small>
+                  <strong>
+  {dashboardLoading ? '...' : dashboardStats.citizens}
+</strong>
+<small>Cidadãos registrados no banco</small>
                 </div>
 
                 <div className="stat-card">
                   <div className="stat-icon gold"><Wallet size={21} /></div>
                   <span>Contas bancárias</span>
-                  <strong>--</strong>
-                  <small>Estatísticas em desenvolvimento</small>
+                  <strong>
+  {dashboardLoading ? '...' : dashboardStats.accounts}
+</strong>
+<small>Contas cadastradas no banco</small>
                 </div>
 
                 <div className="stat-card">
                   <div className="stat-icon green"><Banknote size={21} /></div>
                   <span>Movimentações</span>
-                  <strong>--</strong>
-                  <small>Estatísticas em desenvolvimento</small>
+                  <strong>
+  {dashboardLoading ? '...' : dashboardStats.transactions}
+</strong>
+<small>Movimentações registradas</small>
                 </div>
 
                 <div className="stat-card">
                   <div className="stat-icon purple"><ArrowLeftRight size={21} /></div>
                   <span>Transferências</span>
-                  <strong>--</strong>
-                  <small>Estatísticas em desenvolvimento</small>
+                  <strong>
+  {dashboardLoading ? '...' : dashboardStats.transfers}
+</strong>
+<small>Transferências realizadas</small>
                 </div>
               </div>
 
