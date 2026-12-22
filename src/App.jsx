@@ -1903,59 +1903,47 @@ function CitizenDashboard({ user, onLogout }) {
                   <small>{accounts.length} conta(s) bancária(s)</small>
                 </section>
 
-                <section className="panel-card">
-                  <h3>Minhas contas</h3>
+                
+<section className="panel-card">
+  <h3>Minhas contas</h3>
 
-                  {accounts.length === 0 ? (
-                    <p>Nenhuma conta bancária vinculada ao seu cadastro.</p>
-                  ) : (
-                    <div className="citizens-list">
-                      {accounts.map(account => (
-  <div className="citizen-row" key={account.id}>
-    <div className="citizen-avatar">
-      <Wallet size={20} />
+  {accounts.length === 0 ? (
+    <p>Nenhuma conta bancária vinculada ao seu cadastro.</p>
+  ) : (
+    <div className="citizens-list">
+      {accounts.map(account => (
+        <div className="citizen-row" key={account.id}>
+          <div className="citizen-avatar">
+            <Wallet size={20} />
+          </div>
+
+          <div className="citizen-row-info">
+            <strong>{account.account_number}</strong>
+
+            <span>
+              {account.status === 'blocked'
+                ? 'Conta bloqueada'
+                : account.status === 'closed'
+                  ? 'Conta encerrada'
+                  : 'Conta ativa'}
+            </span>
+
+            {account.status === 'blocked' &&
+              account.block_reason && (
+                <small>
+                  Motivo do bloqueio: {account.block_reason}
+                </small>
+              )}
+          </div>
+
+          <div className="citizen-row-value">
+            <strong>{formatMoney(account.balance)}</strong>
+          </div>
+        </div>
+      ))}
     </div>
-
-    <div className="citizen-row-info">
-      <strong>{account.account_number}</strong>
-
-      <span>
-        {account.status === 'blocked'
-          ? 'Conta bloqueada'
-          : account.status === 'closed'
-            ? 'Conta encerrada'
-            : 'Conta ativa'}
-      </span>
-
-      {account.status === 'blocked' && account.block_reason && (
-        <small>
-          Motivo do bloqueio: {account.block_reason}
-        </small>
-      )}
-    </div>
-
-    <div className="citizen-row-value">
-      <strong>{formatMoney(account.balance)}</strong>
-    </div>
-  </div>
-))}
-
-                          <div className="citizen-details">
-                            <strong>{account.account_number}</strong>
-                            <span>{formatMoney(account.balance)}</span>
-                            <small>
-                              {account.status === 'active'
-                                ? 'Conta ativa'
-                                : account.status === 'blocked'
-                                  ? 'Conta bloqueada'
-                                  : 'Conta encerrada'}
-                            </small>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
+  )}
+</section>
                 
                 <CitizenTransferSection
   accounts={accounts}
@@ -2282,7 +2270,7 @@ useEffect(() => {
                   </span>
                 )}
 
-                <strong>{formatMoney(transaction.amount_cents)}</strong>
+                <astrong>{formatMoney(transaction.amount_cents)}</strong>
 
                 <small>
                   {transaction.description || 'Sem descrição'}
