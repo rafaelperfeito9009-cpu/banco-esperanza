@@ -40,6 +40,19 @@ function CitizensSection() {
   const [profileTransactions, setProfileTransactions] = useState([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
+  const [editingProfile, setEditingProfile] = useState(false);
+const [savingProfile, setSavingProfile] = useState(false);
+
+const [profileForm, setProfileForm] = useState({
+  full_name: '',
+  character_name: '',
+  email: '',
+  phone: '',
+  document_number: '',
+  address: '',
+  city: '',
+  discord_id: ''
+});
 
   async function loadCitizens() {
     setLoading(true);
@@ -194,6 +207,68 @@ function CitizensSection() {
     setProfileLoading(false);
   }
 
+  function startEditingProfile() {
+  setProfileForm({
+    full_name: selectedProfile.full_name || '',
+    character_name: selectedProfile.character_name || '',
+    email: selectedProfile.email || '',
+    phone: selectedProfile.phone || '',
+    document_number: selectedProfile.document_number || '',
+    address: selectedProfile.address || '',
+    city: selectedProfile.city || '',
+    discord_id: selectedProfile.discord_id || ''
+  });
+
+  setEditingProfile(true);
+  setProfileMessage('');
+}
+
+async function handleSaveProfile(event) {
+  event.preventDefault();
+
+  if (!profileForm.full_name.trim()) {
+    setProfileMessage('Informe o nome completo.');
+    return;
+  }
+
+  if (!profileForm.character_name.trim()) {
+    setProfileMessage('Informe o nome do personagem.');
+    return;
+  }
+
+  setSavingProfile(true);
+  setProfileMessage('');
+
+  const { data, error } = await supabase
+    .from('citizens')
+    .update({
+      full_name: profileForm.full_name.trim(),
+      character_name: profileForm.character_name.trim(),
+      email: profileForm.email.trim() || null,
+      phone: profileForm.phone.trim() || null,
+      document_number: profileForm.document_number.trim() || null,
+      address: profileForm.address.trim() || null,
+      city: profileForm.city.trim() || null,
+      discord_id: profileForm.discord_id.trim() || null
+    })
+    .eq('id', selectedProfile.id)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Erro ao atualizar cidadão:', error);
+    setProfileMessage('Erro ao salvar: ' + error.message);
+  } else {
+    setSelectedProfile(data);
+    setEditingProfile(false);
+    setProfileMessage('Dados atualizados com sucesso!');
+
+    await loadCitizens();
+  }
+
+  setSavingProfile(false);
+}
+
   function formatMoney(value, currency = 'USD') {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -259,16 +334,138 @@ function CitizensSection() {
 
             <hr />
 
-            <h3>Dados pessoais</h3>
+            
+<div className="panel-heading">
+  <div>
+    <h3>Dados pessoais</h3>
+    <p>Informações cadastrais do cidadão.</p>
+  </div>
 
-            <p>Nome: {selectedProfile.full_name || 'Não informado'}</p>
-            <p>Nome do personagem: {selectedProfile.character_name || 'Não informado'}</p>
-            <p>E-mail: {selectedProfile.email || 'Não informado'}</p>
-            <p>Telefone: {selectedProfile.phone || 'Não informado'}</p>
-            <p>Documento: {selectedProfile.document_number || 'Não informado'}</p>
-            <p>Endereço: {selectedProfile.address || 'Não informado'}</p>
-            <p>Cidade: {selectedProfile.city || 'Não informada'}</p>
-            <p>Discord: {selectedProfile.discord_id || 'Não informado'}</p>
+  {!editingProfile && (
+    <button
+      type="button"
+      className="text-link"
+      onClick={startEditingProfile}
+    >
+      Editar dados
+    </button>
+  )}
+</div>
+
+{editingProfile ? (
+  <form className="citizen-form" onSubmit={handleSaveProfile}>
+    <label>Nome completo *</label>
+    <input
+      value={profileForm.full_name}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        full_name: e.target.value
+      })}
+      required
+    />
+
+    <label>Nome do personagem *</label>
+    <input
+      value={profileForm.character_name}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        character_name: e.target.value
+      })}
+      required
+    />
+
+    <label>E-mail</label>
+    <input
+      type="email"
+      value={profileForm.email}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        email: e.target.value
+      })}
+    />
+
+    <label>Telefone</label>
+    <input
+      value={profileForm.phone}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        phone: e.target.value
+      })}
+    />
+
+    <label>Documento</label>
+    <input
+      value={profileForm.document_number}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        document_number: e.target.value
+      })}
+    />
+
+    <label>Endereço</label>
+    <input
+      value={profileForm.address}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        address: e.target.value
+      })}
+    />
+
+    <label>Cidade</label>
+    <input
+      value={profileForm.city}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        city: e.target.value
+      })}
+    />
+
+    <label>Discord ID</label>
+    <input
+      value={profileForm.discord_id}
+      onChange={e => setProfileForm({
+        ...profileForm,
+        discord_id: e.target.value
+      })}
+    />
+
+    {profileMessage && (
+      <p className="citizen-message">{profileMessage}</p>
+    )}
+
+    <button
+      type="submit"
+      className="login-button citizen-submit"
+      disabled={savingProfile}
+    >
+      {savingProfile ? 'Salvando...' : 'Salvar alterações'}
+    </button>
+
+    <button
+      type="button"
+      className="text-link"
+      onClick={() => {
+        setEditingProfile(false);
+        setProfileMessage('');
+      }}
+      disabled={savingProfile}
+    >
+      Cancelar
+    </button>
+  </form>
+) : (
+  <>
+    <p>Nome: {selectedProfile.full_name || 'Não informado'}</p>
+    <p>Nome do personagem: {selectedProfile.character_name || 'Não informado'}</p>
+    <p>E-mail: {selectedProfile.email || 'Não informado'}</p>
+    <p>Telefone: {selectedProfile.phone || 'Não informado'}</p>
+    <p>Documento: {selectedProfile.document_number || 'Não informado'}</p>
+    <p>Endereço: {selectedProfile.address || 'Não informado'}</p>
+    <p>Cidade: {selectedProfile.city || 'Não informada'}</p>
+    <p>Discord: {selectedProfile.discord_id || 'Não informado'}</p>
+  </>
+)}
+
           </div>
         </section>
 
