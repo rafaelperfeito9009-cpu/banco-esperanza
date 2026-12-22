@@ -51,19 +51,7 @@ function CitizensSection() {
 
     setLoading(false);
   }
-
-async function reloadAccounts() {
-  const { data, error } = await supabase
-    .from('bank_accounts')
-    .select('*')
-    .eq('citizen_id', citizen.id)
-    .order('created_at', { ascending: true });
-
-  if (!error) {
-    setAccounts(data || []);
-  }
-}
-  
+ 
   useEffect(() => {
     loadCitizens();
   }, []);
@@ -1162,6 +1150,24 @@ function CitizenDashboard({ user, onLogout }) {
     };
   }, [user.id]);
 
+  async function reloadAccounts() {
+    if (!citizen) return;
+
+    const { data, error } = await supabase
+      .from('bank_accounts')
+      .select('id, account_number, balance, currency, status, created_at')
+      .eq('citizen_id', citizen.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Erro ao atualizar contas:', error);
+      setMessage('Não foi possível atualizar seus saldos.');
+      return;
+    }
+
+    setAccounts(data || []);
+  }
+  
   function formatMoney(value) {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -1207,10 +1213,6 @@ function CitizenDashboard({ user, onLogout }) {
                 <section className="panel-card">
                   <h3>Minhas contas</h3>
 
-                  <CitizenTransferSection
-  accounts={accounts}
-  onTransferSuccess={reloadAccounts}
-/>
                   {accounts.length === 0 ? (
                     <p>Nenhuma conta bancária vinculada ao seu cadastro.</p>
                   ) : (
@@ -1237,6 +1239,11 @@ function CitizenDashboard({ user, onLogout }) {
                     </div>
                   )}
                 </section>
+                
+                <CitizenTransferSection
+  accounts={accounts}
+  onTransferSuccess={reloadAccounts}
+/>
               </>
             )}
           </>
