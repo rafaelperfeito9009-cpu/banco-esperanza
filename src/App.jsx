@@ -3008,9 +3008,10 @@ async function loadRecentTransactions() {
               <span>© 2026 Banco Esperanza</span>
               <span>ES · USD · Sistema administrativo</span>
             </footer>
-          </div>
-        </section>
-      </main>
+                    </section>
+        </div>
+      </div>
+    </main>
     );
   }
 
