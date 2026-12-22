@@ -2345,6 +2345,166 @@ function ChangePasswordSection() {
   );
 }
 
+function AdminsSection() {
+  const [admins, setAdmins] = useState([]);
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('');
+
+  async function loadAdmins() {
+    setLoading(true);
+    setMessage('');
+
+    const { data, error } = await supabase.rpc('list_admins');
+
+    if (error) {
+      setMessage(error.message);
+      setMessageType('error');
+    } else {
+      setAdmins(data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadAdmins();
+  }, []);
+
+  async function handleAddAdmin(e) {
+    e.preventDefault();
+
+    if (!email.trim()) {
+      setMessage('Informe um e-mail.');
+      setMessageType('error');
+      return;
+    }
+
+    setSaving(true);
+    setMessage('');
+
+    const { error } = await supabase.rpc('add_admin_by_email', {
+      p_email: email.trim()
+    });
+
+    if (error) {
+      setMessage(error.message);
+      setMessageType('error');
+    } else {
+      setMessage('Administrador adicionado com sucesso!');
+      setMessageType('success');
+      setEmail('');
+      await loadAdmins();
+    }
+
+    setSaving(false);
+  }
+
+  async function handleRemoveAdmin(adminId) {
+    const confirmed = window.confirm(
+      'Tem certeza que deseja remover este administrador?'
+    );
+
+    if (!confirmed) return;
+
+    setSaving(true);
+    setMessage('');
+
+    const { error } = await supabase.rpc('remove_admin', {
+      p_user_id: adminId
+    });
+
+    if (error) {
+      setMessage(error.message);
+      setMessageType('error');
+    } else {
+      setMessage('Administrador removido com sucesso!');
+      setMessageType('success');
+      await loadAdmins();
+    }
+
+    setSaving(false);
+  }
+
+  return (
+    <section className="panel-card">
+      <span className="section-overline">BANCO ESPERANZA</span>
+      <h2>Administradores</h2>
+
+      <p>
+        Gerencie os usuários que possuem acesso administrativo ao banco.
+      </p>
+
+      <form onSubmit={handleAddAdmin}>
+        <label>E-mail da conta existente</label>
+
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="usuario@email.com"
+          required
+        />
+
+        <button type="submit" disabled={saving}>
+          {saving ? 'Processando...' : 'Adicionar administrador'}
+        </button>
+      </form>
+
+      {message && (
+        <div className={`form-message ${messageType}`}>
+          {message}
+        </div>
+      )}
+
+      <div className="admin-list-header">
+        <h3>Administradores cadastrados</h3>
+
+        <button
+          type="button"
+          onClick={loadAdmins}
+          disabled={loading || saving}
+        >
+          Atualizar lista
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="empty-state">Carregando administradores...</div>
+      ) : admins.length === 0 ? (
+        <div className="empty-state">
+          Nenhum administrador encontrado.
+        </div>
+      ) : (
+        <div className="admin-list">
+          {admins.map((admin) => (
+            <div className="admin-list-item" key={admin.user_id}>
+              <div>
+                <strong>{admin.email || 'E-mail indisponível'}</strong>
+                <small>
+                  Desde {admin.created_at
+                    ? new Date(admin.created_at).toLocaleDateString('pt-BR')
+                    : 'data indisponível'}
+                </small>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleRemoveAdmin(admin.user_id)}
+                disabled={saving}
+              >
+                Remover
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function App() {
   const [loginType, setLoginType] = useState('admin');
 
@@ -2974,36 +3134,13 @@ async function loadRecentTransactions() {
 
 {/* CONFIGURAÇÕES */}
 
+
 <div
   style={{
     display: activePage === 'settings' ? 'block' : 'none'
   }}
 >
-  <section className="panel-card section-placeholder">
-    <div className="placeholder-icon">
-      <Settings size={30} />
-    </div>
-
-    <span className="section-overline">BANCO ESPERANZA</span>
-    <h2>Configurações</h2>
-
-    <p>
-      As configurações administrativas serão implementadas
-      nas próximas etapas.
-    </p>
-
-    <div className="placeholder-note">
-      <ShieldCheck size={18} />
-      Área administrativa protegida.
-    </div>
-
-    <button
-      className="back-dashboard"
-      onClick={() => setActivePage('overview')}
-    >
-      Voltar à visão geral <ArrowRight size={17} />
-    </button>
-  </section>
+  <AdminsSection />
 </div>
 
                         <footer className="dashboard-footer">
