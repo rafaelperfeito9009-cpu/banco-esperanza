@@ -22,6 +22,7 @@ const menuItems = [
 // SEÇÃO DE CIDADÃOS
 // ========================================
 
+
 function CitizensSection() {
   const [citizens, setCitizens] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,12 +35,18 @@ function CitizensSection() {
   const [creatingAccess, setCreatingAccess] = useState(false);
   const [accessMessage, setAccessMessage] = useState('');
 
+  const [selectedProfile, setSelectedProfile] = useState(null);
+  const [profileAccounts, setProfileAccounts] = useState([]);
+  const [profileTransactions, setProfileTransactions] = useState([]);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+
   async function loadCitizens() {
     setLoading(true);
 
     const { data, error } = await supabase
       .from('citizens')
-      .select('id, character_name, full_name, citizen_code, auth_user_id, created_at, active')
+      .select('id, character_name, full_name, citizen_code, auth_user_id, created_at, active, email, phone, address, city, document_number, discord_id')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -51,7 +58,7 @@ function CitizensSection() {
 
     setLoading(false);
   }
- 
+
   useEffect(() => {
     loadCitizens();
   }, []);
@@ -81,10 +88,7 @@ function CitizensSection() {
       console.error('Erro ao cadastrar cidadão:', error);
       setMessage('Erro ao cadastrar cidadão: ' + error.message);
     } else {
-      setMessage(
-        `Cidadão cadastrado! Código: ${data.citizen_code}`
-      );
-
+      setMessage(`Cidadão cadastrado! Código: ${data.citizen_code}`);
       setFullName('');
       await loadCitizens();
     }
@@ -120,9 +124,7 @@ function CitizensSection() {
 
     if (error) {
       console.error('Erro ao criar acesso:', error);
-      setAccessMessage(
-        error.message || 'Não foi possível criar o acesso.'
-      );
+      setAccessMessage(error.message || 'Não foi possível criar o acesso.');
     } else if (data?.error) {
       setAccessMessage(data.error);
     } else {
@@ -138,9 +140,227 @@ function CitizensSection() {
     setCreatingAccess(false);
   }
 
+  async function openCitizenProfile(citizen) {
+    setSelectedProfile(citizen);
+    setProfileAccounts([]);
+    setProfileTransactions([]);
+    setProfileMessage('');
+    setProfileLoading(true);
+
+    const { data: accounts, error: accountsError } = await supabase
+      .from('bank_accounts')
+      .select('id, account_number, balance, currency, status, created_at')
+      .eq('citizen_id', citizen.id)
+      .order('created_at', { ascending: false });
+
+    if (accountsError) {
+      console.error('Erro ao carregar contas:', accountsError);
+      setProfileMessage('Não foi possível carregar as contas bancárias.');
+      setProfileLoading(false);
+      return;
+    }
+
+    setProfileAccounts(accounts || []);
+
+    if (accounts && accounts.length > 0) {
+      const accountIds = accounts.map(account => account.id);
+
+      const { data: transactions, error: transactionsError } = await supabase
+        .from('transactions')
+        .select(`
+          id,
+          transaction_type,
+          amount_cents,
+          description,
+          status,
+          created_at,
+          from_account:bank_accounts!transactions_from_account_id_fkey(account_number),
+          to_account:bank_accounts!transactions_to_account_id_fkey(account_number)
+        `)
+        .or(
+          `from_account_id.in.(${accountIds.join(',')}),to_account_id.in.(${accountIds.join(',')})`
+        )
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (transactionsError) {
+        console.error('Erro ao carregar transações:', transactionsError);
+        setProfileMessage('As contas foram carregadas, mas houve um erro ao buscar o histórico.');
+      } else {
+        setProfileTransactions(transactions || []);
+      }
+    }
+
+    setProfileLoading(false);
+  }
+
+  function formatMoney(value, currency = 'USD') {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency || 'USD'
+    }).format(Number(value || 0));
+  }
+
+  function formatDate(value) {
+    return value
+      ? new Date(value).toLocaleString('pt-BR')
+      : 'Data indisponível';
+  }
+
   const citizensWithoutAccess = citizens.filter(
     citizen => !citizen.auth_user_id && citizen.active
   );
+
+  const totalBalance = profileAccounts.reduce(
+    (total, account) => total + Number(account.balance || 0),
+    0
+  );
+
+  // PERFIL INDIVIDUAL DO CIDADÃO
+  if (selectedProfile) {
+    return (
+      <div className="citizens-section">
+        <section className="panel-card">
+          <div className="panel-heading">
+            <div>
+              <h3>Perfil do cidadão</h3>
+              <p>Informações e movimentações bancárias.</p>
+            </div>
+
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => setSelectedProfile(null)}
+            >
+              Voltar à lista
+            </button>
+          </div>
+
+          <div className="citizen-profile">
+            <h2>
+              {selectedProfile.full_name || selectedProfile.character_name}
+            </h2>
+
+            <p>
+              Código: <strong>{selectedProfile.citizen_code}</strong>
+            </p>
+
+            <p>
+              Situação: {selectedProfile.active ? 'Ativo' : 'Inativo'}
+            </p>
+
+            <p>
+              Acesso ao banco: {selectedProfile.auth_user_id ? 'Criado' : 'Não criado'}
+            </p>
+
+            <p>
+              Cadastrado em: {formatDate(selectedProfile.created_at)}
+            </p>
+
+            <hr />
+
+            <h3>Dados pessoais</h3>
+
+            <p>Nome: {selectedProfile.full_name || 'Não informado'}</p>
+            <p>Nome do personagem: {selectedProfile.character_name || 'Não informado'}</p>
+            <p>E-mail: {selectedProfile.email || 'Não informado'}</p>
+            <p>Telefone: {selectedProfile.phone || 'Não informado'}</p>
+            <p>Documento: {selectedProfile.document_number || 'Não informado'}</p>
+            <p>Endereço: {selectedProfile.address || 'Não informado'}</p>
+            <p>Cidade: {selectedProfile.city || 'Não informada'}</p>
+            <p>Discord: {selectedProfile.discord_id || 'Não informado'}</p>
+          </div>
+        </section>
+
+        <section className="panel-card">
+          <div className="panel-heading">
+            <div>
+              <h3>Contas bancárias</h3>
+              <p>{profileAccounts.length} conta(s) cadastrada(s)</p>
+            </div>
+          </div>
+
+          <h2>{formatMoney(totalBalance)}</h2>
+          <p>Saldo total do cidadão</p>
+
+          {profileLoading ? (
+            <div className="empty-state">Carregando contas...</div>
+          ) : profileAccounts.length === 0 ? (
+            <div className="empty-state">
+              Nenhuma conta bancária encontrada.
+            </div>
+          ) : (
+            <div>
+              {profileAccounts.map(account => (
+                <div className="citizen-row" key={account.id}>
+                  <div className="citizen-details">
+                    <strong>{account.account_number}</strong>
+                    <span>{formatMoney(account.balance, account.currency)}</span>
+                    <small>
+                      Situação: {account.status}
+                    </small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="panel-card">
+          <div className="panel-heading">
+            <div>
+              <h3>Histórico de transações</h3>
+              <p>Últimas 50 movimentações das contas deste cidadão.</p>
+            </div>
+          </div>
+
+          {profileLoading ? (
+            <div className="empty-state">Carregando histórico...</div>
+          ) : profileTransactions.length === 0 ? (
+            <div className="empty-state">
+              Nenhuma transação encontrada.
+            </div>
+          ) : (
+            <div>
+              {profileTransactions.map(transaction => (
+                <div className="citizen-row" key={transaction.id}>
+                  <div className="citizen-details">
+                    <strong>
+                      {transaction.transaction_type}
+                    </strong>
+
+                    <span>
+                      {formatMoney(Number(transaction.amount_cents || 0) / 100)}
+                    </span>
+
+                    <small>
+                      Origem: {transaction.from_account?.account_number || 'Não informada'}
+                      {' · '}
+                      Destino: {transaction.to_account?.account_number || 'Não informado'}
+                    </small>
+
+                    <small>
+                      {transaction.description || 'Sem descrição'}
+                    </small>
+
+                    <small>
+                      {formatDate(transaction.created_at)}
+                      {' · '}
+                      {transaction.status}
+                    </small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {profileMessage && (
+            <p className="citizen-message">{profileMessage}</p>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="citizens-section">
@@ -294,6 +514,14 @@ function CitizensSection() {
                     {citizen.auth_user_id ? 'Acesso criado' : 'Sem acesso'}
                   </small>
                 </div>
+
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => openCitizenProfile(citizen)}
+                >
+                  Ver perfil
+                </button>
               </div>
             ))}
           </div>
