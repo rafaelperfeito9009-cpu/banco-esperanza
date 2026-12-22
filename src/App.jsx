@@ -1444,8 +1444,20 @@ function CitizenTransactionHistory({ accounts }) {
   }
 
   useEffect(() => {
+  loadTransactions();
+}, [accounts]);
+
+useEffect(() => {
+  const handleFocus = () => {
     loadTransactions();
-  }, [accounts]);
+  };
+
+  window.addEventListener('focus', handleFocus);
+
+  return () => {
+    window.removeEventListener('focus', handleFocus);
+  };
+}, [accounts]);
 
   function formatMoney(cents) {
     return new Intl.NumberFormat('en-US', {
