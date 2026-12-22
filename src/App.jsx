@@ -2051,6 +2051,7 @@ function CitizenTransferSection({ accounts, onTransferSuccess }) {
   );
 }
 
+
 function CitizenTransactionHistory({ accounts, refreshKey }) {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -2105,20 +2106,20 @@ function CitizenTransactionHistory({ accounts, refreshKey }) {
   }
 
   useEffect(() => {
-  loadTransactions();
-}, [accounts, refreshKey]);
-
-useEffect(() => {
-  const handleFocus = () => {
     loadTransactions();
-  };
+  }, [accounts, refreshKey]);
 
-  window.addEventListener('focus', handleFocus);
+  useEffect(() => {
+    const handleFocus = () => {
+      loadTransactions();
+    };
 
-  return () => {
-    window.removeEventListener('focus', handleFocus);
-  };
-}, [accounts]);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [accounts]);
 
   function formatMoney(cents) {
     return new Intl.NumberFormat('en-US', {
@@ -2160,8 +2161,10 @@ useEffect(() => {
       return 'Saída';
     }
 
-    if (transaction.transaction_type === 'deposit' ||
-        transaction.transaction_type === 'salary') {
+    if (
+      transaction.transaction_type === 'deposit' ||
+      transaction.transaction_type === 'salary'
+    ) {
       return 'Entrada';
     }
 
@@ -2204,37 +2207,7 @@ useEffect(() => {
                 <History size={20} />
               </div>
 
-              
-<div className="citizen-details">
-  <strong>{account.account_number}</strong>
-
-  <span>
-    {formatMoney(account.balance, account.currency)}
-  </span>
-
-  <small>
-    Situação: {account.status}
-  </small>
-
-  {account.status === 'blocked' && account.block_reason && (
-    <p>
-      Motivo do bloqueio: {account.block_reason}
-    </p>
-  )}
-
-  {account.status !== 'closed' && (
-    <button
-      type="button"
-      className="text-link"
-      onClick={() => toggleAccountStatus(account)}
-    >
-      {account.status === 'active'
-        ? 'Bloquear conta'
-        : 'Desbloquear conta'}
-    </button>
-  )}
-</div>
-
+              <div className="citizen-details">
                 <strong>
                   {transactionLabel(transaction.transaction_type)}
                   {' · '}
@@ -2253,9 +2226,11 @@ useEffect(() => {
                   </span>
                 )}
 
-                <strong>{formatMoney(transaction.amount_cents)}</strong>
+                <strong>
+                  {formatMoney(transaction.amount_cents)}
+                </strong>
 
-                                <small>
+                <small>
                   {transaction.description || 'Sem descrição'}
                   {' · '}
                   {formatDate(transaction.created_at)}
