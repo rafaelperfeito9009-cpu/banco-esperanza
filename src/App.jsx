@@ -2371,6 +2371,8 @@ const [dashboardStats, setDashboardStats] = useState({
 });
 
 const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [recentTransactions, setRecentTransactions] = useState([]);
+const [recentTransactionsLoading, setRecentTransactionsLoading] = useState(true);
 
   useEffect(() => {
     if (!supabase) return;
@@ -2443,6 +2445,46 @@ const [dashboardLoading, setDashboardLoading] = useState(true);
   setDashboardLoading(false);
 }
   
+async function loadRecentTransactions() {
+  setRecentTransactionsLoading(true);
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .select(`
+      id,
+      transaction_type,
+      amount_cents,
+      description,
+      status,
+      created_at,
+      from_account:bank_accounts!transactions_from_account_id_fkey (
+        account_number,
+        citizens (
+          full_name,
+          character_name
+        )
+      ),
+      to_account:bank_accounts!transactions_to_account_id_fkey (
+        account_number,
+        citizens (
+          full_name,
+          character_name
+        )
+      )
+    `)
+    .order('created_at', { ascending: false })
+    .limit(5);
+
+  if (error) {
+    console.error('Erro ao carregar atividade recente:', error);
+    setRecentTransactions([]);
+  } else {
+    setRecentTransactions(data || []);
+  }
+
+  setRecentTransactionsLoading(false);
+}
+  
   useEffect(() => {
     let active = true;
 
@@ -2483,6 +2525,7 @@ const [dashboardLoading, setDashboardLoading] = useState(true);
   useEffect(() => {
   if (user && isAdmin) {
     loadDashboardStats();
+    loadRecentTransactions();
   }
 }, [user, isAdmin]);
 
@@ -2805,13 +2848,74 @@ const [dashboardLoading, setDashboardLoading] = useState(true);
                   </button>
                 </div>
 
-                <div className="empty-state">
-                  <History size={28} />
-                  <strong>Nenhuma movimentação disponível</strong>
-                  <span>O histórico será exibido quando conectarmos as transações.</span>
-                </div>
-              </section>
-            </div>
+                {recentTransactionsLoading ? (
+  <div className="empty-state">
+    Carregando movimentações...
+  </div>
+) : recentTransactions.length === 0 ? (
+  <div className="empty-state">
+    <History size={28} />
+    <strong>Nenhuma movimentação disponível</strong>
+    <span>As movimentações aparecerão aqui quando forem realizadas.</span>
+  </div>
+) : (
+  <div className="citizens-list">
+    {recentTransactions.map(transaction => {
+      const origin = transaction.from_account;
+      const destination = transaction.to_account;
+
+      const originName =
+        origin?.citizens?.full_name ||
+        origin?.citizens?.character_name ||
+        'Conta externa';
+
+      const destinationName =
+        destination?.citizens?.full_name ||
+        destination?.citizens?.character_name ||
+        'Conta externa';
+
+      const labels = {
+        deposit: 'Depósito',
+        withdrawal: 'Saque',
+        transfer: 'Transferência',
+        salary: 'Salário',
+        adjustment: 'Ajuste'
+      };
+
+      return (
+        <div className="citizen-row" key={transaction.id}>
+          <div className="citizen-avatar">
+            <History size={20} />
+          </div>
+
+          <div className="citizen-details">
+            <strong>
+              {labels[transaction.transaction_type] ||
+                transaction.transaction_type}
+            </strong>
+
+            <span>
+              {originName} → {destinationName}
+            </span>
+
+            <strong>
+              {new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+              }).format(Number(transaction.amount_cents || 0) / 100)}
+            </strong>
+
+            <small>
+              {transaction.description || 'Sem descrição'}
+              {' · '}
+              {new Date(transaction.created_at).toLocaleString('pt-BR')}
+            </small>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+)}
 
             {/* CIDADÃOS */}
 
