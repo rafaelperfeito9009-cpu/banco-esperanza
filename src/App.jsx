@@ -310,6 +310,7 @@ function CitizensSection() {
 function AccountsSection() {
   const [citizens, setCitizens] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
   const [citizenId, setCitizenId] = useState('');
   const [initialBalance, setInitialBalance] = useState('0');
   const [loading, setLoading] = useState(true);
@@ -582,6 +583,7 @@ function FinancialOperationsSection({ salaryOnly = false }) {
       setMessageError(true);
     } else {
       setAccounts(data || []);
+setHistoryRefresh(previous => previous + 1);
     }
 
     setLoading(false);
@@ -1244,7 +1246,10 @@ function CitizenDashboard({ user, onLogout }) {
   accounts={accounts}
   onTransferSuccess={reloadAccounts}
 />
-<CitizenTransactionHistory accounts={accounts} />
+<CitizenTransactionHistory
+  accounts={accounts}
+  refreshKey={historyRefresh}
+/>
               </>
             )}
           </>
@@ -1390,7 +1395,7 @@ function CitizenTransferSection({ accounts, onTransferSuccess }) {
   );
 }
 
-function CitizenTransactionHistory({ accounts }) {
+function CitizenTransactionHistory({ accounts, refreshKey }) {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
@@ -1445,7 +1450,7 @@ function CitizenTransactionHistory({ accounts }) {
 
   useEffect(() => {
   loadTransactions();
-}, [accounts]);
+}, [accounts, refreshKey]);
 
 useEffect(() => {
   const handleFocus = () => {
