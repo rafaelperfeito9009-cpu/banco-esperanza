@@ -580,22 +580,67 @@ async function toggleAccountStatus(account) {
           <h2>{formatMoney(totalBalance)}</h2>
           <p>Saldo total do cidadão</p>
 
-          {profileLoading ? (
-            <div className="empty-state">Carregando contas...</div>
-          ) : profileAccounts.length === 0 ? (
-            <div className="empty-state">
-              Nenhuma conta bancária encontrada.
-            </div>
-          ) : (
-            <div className="citizens-list">
-  
-{profileAccounts.map(account => (            </div>
+          
+{profileLoading ? (
+  <div className="empty-state">Carregando contas...</div>
+) : profileAccounts.length === 0 ? (
+  <div className="empty-state">
+    Nenhuma conta bancária encontrada.
+  </div>
+) : (
+  <div className="citizens-list">
+    {profileAccounts.map(account => (
+      <div className="citizen-row" key={account.id}>
+        <div className="citizen-avatar">
+          <Wallet size={20} />
+        </div>
+
+        <div className="citizen-details">
+          <strong>{account.account_number}</strong>
+
+          <span>
+            {formatMoney(account.balance, account.currency)}
+          </span>
+
+          <small>
+            Situação: {
+              account.status === 'active'
+                ? 'Ativa'
+                : account.status === 'blocked'
+                  ? 'Bloqueada'
+                  : 'Encerrada'
+            }
+          </small>
+
+          {account.status === 'blocked' && account.block_reason && (
+            <p>Motivo do bloqueio: {account.block_reason}</p>
           )}
 
-          {profileMessage && (
-            <p className="citizen-message">{profileMessage}</p>
+          {account.status !== 'closed' && (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => toggleAccountStatus(account)}
+            >
+              {account.status === 'active'
+                ? 'Bloquear conta'
+                : 'Desbloquear conta'}
+            </button>
           )}
-          
+
+          {account.status === 'closed' && (
+            <small>Esta conta foi encerrada.</small>
+          )}
+        </div>
+      </div>
+    ))}
+  </div>
+)}
+
+{profileMessage && (
+  <p className="citizen-message">{profileMessage}</p>
+)}
+
         </section>
       </div>
     );
