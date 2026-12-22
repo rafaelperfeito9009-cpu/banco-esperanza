@@ -587,91 +587,41 @@ async function toggleCitizenStatus() {
               Nenhuma conta bancária encontrada.
             </div>
           ) : (
-            <div>
-              {profileAccounts.map(account => (
-                <div className="citizen-row" key={account.id}>
-                  <div className="citizen-details">
-                    <strong>{account.account_number}</strong>
-                    <span>{formatMoney(account.balance, account.currency)}</span>
-                    <small>
-                      Situação: {account.status}
-                      <small>
-  Situação: {account.status}
-</small>
+            <div className="citizens-list">
+  {profileAccounts.map(account => (
+    <div className="citizen-row" key={account.id}>
+      <div className="citizen-avatar">
+        <Wallet size={20} />
+      </div>
 
-{account.status === 'blocked' && account.block_reason && (
-  <p>
-    **Motivo do bloqueio:** {account.block_reason}
-  </p>
-)}
+      <div className="citizen-details">
+        <strong>{account.account_number}</strong>
 
-{account.status !== 'closed' && (
-  <button
-    type="button"
-    className="text-link"
-    onClick={() => toggleAccountStatus(account)}
-  >
-    {account.status === 'active'
-      ? 'Bloquear conta'
-      : 'Desbloquear conta'}
-  </button>
-)}
-                    </small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <span>
+          {formatMoney(account.balance, account.currency)}
+        </span>
 
-        <section className="panel-card">
-          <div className="panel-heading">
-            <div>
-              <h3>Histórico de transações</h3>
-              <p>Últimas 50 movimentações das contas deste cidadão.</p>
-            </div>
-          </div>
+        <small>Situação: {account.status}</small>
 
-          {profileLoading ? (
-            <div className="empty-state">Carregando histórico...</div>
-          ) : profileTransactions.length === 0 ? (
-            <div className="empty-state">
-              Nenhuma transação encontrada.
-            </div>
-          ) : (
-            <div>
-              {profileTransactions.map(transaction => (
-                <div className="citizen-row" key={transaction.id}>
-                  <div className="citizen-details">
-                    <strong>
-                      {transaction.transaction_type}
-                    </strong>
+        {account.status === 'blocked' && account.block_reason && (
+          <p>Motivo do bloqueio: {account.block_reason}</p>
+        )}
 
-                    <span>
-                      {formatMoney(Number(transaction.amount_cents || 0) / 100)}
-                    </span>
-
-                    <small>
-                      Origem: {transaction.from_account?.account_number || 'Não informada'}
-                      {' · '}
-                      Destino: {transaction.to_account?.account_number || 'Não informado'}
-                    </small>
-
-                    <small>
-                      {transaction.description || 'Sem descrição'}
-                    </small>
-
-                    <small>
-                      {formatDate(transaction.created_at)}
-                      {' · '}
-                      {transaction.status}
-                    </small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
+        {account.status !== 'closed' && (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => toggleAccountStatus(account)}
+          >
+            {account.status === 'active'
+              ? 'Bloquear conta'
+              : 'Desbloquear conta'}
+          </button>
+        )}
+      </div>
+    </div>
+  ))}
+</div>
           {profileMessage && (
             <p className="citizen-message">{profileMessage}</p>
           )}
@@ -1847,7 +1797,7 @@ function CitizenDashboard({ user, onLogout }) {
 
     const { data, error } = await supabase
       .from('bank_accounts')
-      .select('id, account_number, balance, currency, status, created_at')
+      .select('id, account_number, balance, currency, status, created_at, block_reason')
       .eq('citizen_id', citizen.id)
       .order('created_at', { ascending: false });
 
@@ -2251,7 +2201,37 @@ useEffect(() => {
                 <History size={20} />
               </div>
 
-              <div className="citizen-details">
+              
+<div className="citizen-details">
+  <strong>{account.account_number}</strong>
+
+  <span>
+    {formatMoney(account.balance, account.currency)}
+  </span>
+
+  <small>
+    Situação: {account.status}
+  </small>
+
+  {account.status === 'blocked' && account.block_reason && (
+    <p>
+      Motivo do bloqueio: {account.block_reason}
+    </p>
+  )}
+
+  {account.status !== 'closed' && (
+    <button
+      type="button"
+      className="text-link"
+      onClick={() => toggleAccountStatus(account)}
+    >
+      {account.status === 'active'
+        ? 'Bloquear conta'
+        : 'Desbloquear conta'}
+    </button>
+  )}
+</div>
+
                 <strong>
                   {transactionLabel(transaction.transaction_type)}
                   {' · '}
