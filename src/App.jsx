@@ -1911,10 +1911,34 @@ function CitizenDashboard({ user, onLogout }) {
                   ) : (
                     <div className="citizens-list">
                       {accounts.map(account => (
-                        <div className="citizen-row" key={account.id}>
-                          <div className="citizen-avatar">
-                            <Wallet size={20} />
-                          </div>
+  <div className="citizen-row" key={account.id}>
+    <div className="citizen-avatar">
+      <Wallet size={20} />
+    </div>
+
+    <div className="citizen-row-info">
+      <strong>{account.account_number}</strong>
+
+      <span>
+        {account.status === 'blocked'
+          ? 'Conta bloqueada'
+          : account.status === 'closed'
+            ? 'Conta encerrada'
+            : 'Conta ativa'}
+      </span>
+
+      {account.status === 'blocked' && account.block_reason && (
+        <small>
+          Motivo do bloqueio: {account.block_reason}
+        </small>
+      )}
+    </div>
+
+    <div className="citizen-row-value">
+      <strong>{formatMoney(account.balance)}</strong>
+    </div>
+  </div>
+))}
 
                           <div className="citizen-details">
                             <strong>{account.account_number}</strong>
