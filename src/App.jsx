@@ -162,7 +162,7 @@ const [profileForm, setProfileForm] = useState({
 
     const { data: accounts, error: accountsError } = await supabase
       .from('bank_accounts')
-      .select('id, account_number, balance, currency, status, created_at')
+      .select('id, account_number, balance, currency, status, created_at, block_reason')
       .eq('citizen_id', citizen.id)
       .order('created_at', { ascending: false });
 
@@ -621,10 +621,13 @@ async function toggleCitizenStatus() {
       </div>
     </div>
   ))}
-</div>
+            </div>
+          )}
+
           {profileMessage && (
             <p className="citizen-message">{profileMessage}</p>
           )}
+          
         </section>
       </div>
     );
