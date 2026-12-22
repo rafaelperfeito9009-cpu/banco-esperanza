@@ -2914,8 +2914,10 @@ async function loadRecentTransactions() {
         </div>
       );
     })}
-  </div>
+    </div>
 )}
+                </section>
+            </div>
 
             {/* CIDADÃOS */}
 
