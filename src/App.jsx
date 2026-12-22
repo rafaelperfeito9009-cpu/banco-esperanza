@@ -542,6 +542,552 @@ function AccountsSection() {
   );
 }
 
+
+function FinancialOperationsSection({ salaryOnly = false }) {
+  const [accounts, setAccounts] = useState([]);
+  const [transactionType, setTransactionType] = useState(
+    salaryOnly ? 'salary' : 'transfer'
+  );
+  const [fromAccountId, setFromAccountId] = useState('');
+  const [toAccountId, setToAccountId] = useState('');
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
+
+  async function loadAccounts() {
+    setLoading(true);
+
+    const { data, error } = await supabase
+      .from('bank_accounts')
+      .select(`
+        id,
+        account_number,
+        balance,
+        currency,
+        status,
+        citizens (
+          full_name,
+          character_name,
+          citizen_code
+        )
+      `)
+      .eq('status', 'active')
+      .order('account_number');
+
+    if (error) {
+      setMessage('Erro ao carregar contas: ' + error.message);
+      setMessageError(true);
+    } else {
+      setAccounts(data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadAccounts();
+  }, []);
+
+  const needsOrigin = (
+    transactionType === 'transfer' ||
+    transactionType === 'withdrawal'
+  );
+
+  const needsDestination = (
+    transactionType === 'transfer' ||
+    transactionType === 'deposit' ||
+    transactionType === 'salary'
+  );
+
+  function formatMoney(value) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(value || 0));
+  }
+
+  function getAccountLabel(account) {
+    const holder = account.citizens;
+    const name = holder?.full_name ||
+      holder?.character_name ||
+      'Titular não identificado';
+
+    return `${account.account_number} · ${name} · ${formatMoney(account.balance)}`;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    setMessage('');
+    setMessageError(false);
+
+    const numericAmount = Number(amount);
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setMessage('Informe um valor válido.');
+      setMessageError(true);
+      return;
+    }
+
+    if (Math.round(numericAmount * 100) !== numericAmount * 100) {
+      setMessage('Utilize no máximo duas casas decimais.');
+      setMessageError(true);
+      return;
+    }
+
+    if (needsOrigin && !fromAccountId) {
+      setMessage('Selecione a conta de origem.');
+      setMessageError(true);
+      return;
+    }
+
+    if (needsDestination && !toAccountId) {
+      setMessage('Selecione a conta de destino.');
+      setMessageError(true);
+      return;
+    }
+
+    if (
+      transactionType === 'transfer' &&
+      fromAccountId === toAccountId
+    ) {
+      setMessage('As contas de origem e destino devem ser diferentes.');
+      setMessageError(true);
+      return;
+    }
+
+    const origin = accounts.find(
+      account => account.id === fromAccountId
+    );
+
+    if (
+      needsOrigin &&
+      origin &&
+      numericAmount > Number(origin.balance)
+    ) {
+      setMessage('Saldo insuficiente na conta de origem.');
+      setMessageError(true);
+      return;
+    }
+
+    setSaving(true);
+
+    const { data, error } = await supabase.rpc(
+      'execute_transaction',
+      {
+        p_transaction_type: transactionType,
+        p_from_account_id: needsOrigin ? fromAccountId : null,
+        p_to_account_id: needsDestination ? toAccountId : null,
+        p_amount: numericAmount,
+        p_description: description.trim() || null
+      }
+    );
+
+    if (error) {
+      console.error('Erro na movimentação:', error);
+      setMessage(
+        'Não foi possível realizar a operação: ' + error.message
+      );
+      setMessageError(true);
+    } else {
+      setMessage(
+        `Operação realizada com sucesso! Código: ${data}`
+      );
+      setMessageError(false);
+
+      setFromAccountId('');
+      setToAccountId('');
+      setAmount('');
+      setDescription('');
+
+      await loadAccounts();
+    }
+
+    setSaving(false);
+  }
+
+  const title = salaryOnly
+    ? 'Pagamento de salários'
+    : 'Movimentações bancárias';
+
+  return (
+    <div className="accounts-section">
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>{title}</h3>
+            <p>
+              {salaryOnly
+                ? 'Credite salários diretamente nas contas dos cidadãos.'
+                : 'Realize depósitos, saques e transferências.'}
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="empty-state">
+            Carregando contas bancárias...
+          </div>
+        ) : accounts.length === 0 ? (
+          <div className="empty-state">
+            <Wallet size={28} />
+            <strong>Nenhuma conta ativa disponível</strong>
+            <span>Cadastre uma conta antes de realizar operações.</span>
+          </div>
+        ) : (
+          <form className="citizen-form" onSubmit={handleSubmit}>
+            {!salaryOnly && (
+              <>
+                <label htmlFor="transaction-type">
+                  Tipo de movimentação *
+                </label>
+
+                <select
+                  id="transaction-type"
+                  value={transactionType}
+                  onChange={event => {
+                    setTransactionType(event.target.value);
+                    setFromAccountId('');
+                    setToAccountId('');
+                    setMessage('');
+                  }}
+                >
+                  <option value="transfer">Transferência</option>
+                  <option value="deposit">Depósito</option>
+                  <option value="withdrawal">Saque</option>
+                </select>
+              </>
+            )}
+
+            {salaryOnly && (
+              <>
+                <label>Tipo de movimentação</label>
+                <input value="Pagamento de salário" disabled />
+              </>
+            )}
+
+            {needsOrigin && (
+              <>
+                <label htmlFor="origin-account">
+                  Conta de origem *
+                </label>
+
+                <select
+                  id="origin-account"
+                  value={fromAccountId}
+                  onChange={event => setFromAccountId(event.target.value)}
+                  required
+                >
+                  <option value="">Selecione a conta de origem</option>
+
+                  {accounts.map(account => (
+                    <option key={account.id} value={account.id}>
+                      {getAccountLabel(account)}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+
+            {needsDestination && (
+              <>
+                <label htmlFor="destination-account">
+                  Conta de destino *
+                </label>
+
+                <select
+                  id="destination-account"
+                  value={toAccountId}
+                  onChange={event => setToAccountId(event.target.value)}
+                  required
+                >
+                  <option value="">Selecione a conta de destino</option>
+
+                  {accounts
+                    .filter(account =>
+                      transactionType !== 'transfer' ||
+                      account.id !== fromAccountId
+                    )
+                    .map(account => (
+                      <option key={account.id} value={account.id}>
+                        {getAccountLabel(account)}
+                      </option>
+                    ))}
+                </select>
+              </>
+            )}
+
+            <label htmlFor="transaction-amount">
+              Valor (USD) *
+            </label>
+
+            <input
+              id="transaction-amount"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={amount}
+              onChange={event => setAmount(event.target.value)}
+              placeholder="0.00"
+              required
+            />
+
+            <label htmlFor="transaction-description">
+              Descrição
+            </label>
+
+            <input
+              id="transaction-description"
+              type="text"
+              maxLength={200}
+              value={description}
+              onChange={event => setDescription(event.target.value)}
+              placeholder={
+                salaryOnly
+                  ? 'Ex.: Salário mensal'
+                  : 'Ex.: Transferência entre contas'
+              }
+            />
+
+            {message && (
+              <p
+                className="citizen-message"
+                style={{
+                  color: messageError ? '#b42318' : '#16804a'
+                }}
+              >
+                {message}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="login-button citizen-submit"
+              disabled={saving || loading}
+            >
+              {saving
+                ? 'Processando...'
+                : salaryOnly
+                  ? 'Pagar salário'
+                  : 'Confirmar movimentação'}
+            </button>
+          </form>
+        )}
+      </section>
+
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>Contas disponíveis</h3>
+            <p>{accounts.length} conta(s) ativa(s)</p>
+          </div>
+
+          <button
+            type="button"
+            className="text-link"
+            onClick={loadAccounts}
+            disabled={loading}
+          >
+            Atualizar
+          </button>
+        </div>
+
+        <div className="citizens-list">
+          {accounts.map(account => (
+            <div className="citizen-row" key={account.id}>
+              <div className="citizen-avatar">
+                <Wallet size={20} />
+              </div>
+
+              <div className="citizen-details">
+                <strong>
+                  {account.citizens?.full_name ||
+                    account.citizens?.character_name ||
+                    'Titular não identificado'}
+                </strong>
+
+                <span>{account.account_number}</span>
+
+                <span>
+                  Código: {account.citizens?.citizen_code || 'Não informado'}
+                </span>
+
+                <strong>{formatMoney(account.balance)}</strong>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ========================================
+// HISTÓRICO DE TRANSAÇÕES
+// ========================================
+
+function TransactionHistorySection() {
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+
+  async function loadTransactions() {
+    setLoading(true);
+    setMessage('');
+
+    const { data, error } = await supabase
+      .from('transactions')
+      .select(`
+        id,
+        transaction_type,
+        amount_cents,
+        description,
+        status,
+        created_at,
+        from_account:bank_accounts!transactions_from_account_id_fkey (
+          account_number,
+          citizens (
+            full_name,
+            character_name,
+            citizen_code
+          )
+        ),
+        to_account:bank_accounts!transactions_to_account_id_fkey (
+          account_number,
+          citizens (
+            full_name,
+            character_name,
+            citizen_code
+          )
+        )
+      `)
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) {
+      console.error('Erro ao carregar transações:', error);
+      setMessage('Erro ao carregar histórico: ' + error.message);
+    } else {
+      setTransactions(data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadTransactions();
+  }, []);
+
+  function formatMoney(cents) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(cents || 0) / 100);
+  }
+
+  function formatDate(value) {
+    return new Date(value).toLocaleString('pt-BR');
+  }
+
+  function accountDescription(account) {
+    if (!account) return 'Conta externa';
+
+    const holder = account.citizens;
+    const name = holder?.full_name ||
+      holder?.character_name ||
+      'Titular não identificado';
+
+    return `${account.account_number} · ${name}`;
+  }
+
+  function transactionLabel(type) {
+    const labels = {
+      deposit: 'Depósito',
+      withdrawal: 'Saque',
+      transfer: 'Transferência',
+      salary: 'Salário',
+      adjustment: 'Ajuste'
+    };
+
+    return labels[type] || type;
+  }
+
+  return (
+    <section className="panel-card">
+      <div className="panel-heading">
+        <div>
+          <h3>Histórico de transações</h3>
+          <p>Últimas 100 movimentações bancárias.</p>
+        </div>
+
+        <button
+          type="button"
+          className="text-link"
+          onClick={loadTransactions}
+          disabled={loading}
+        >
+          Atualizar
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="empty-state">Carregando histórico...</div>
+      ) : message ? (
+        <div className="empty-state">{message}</div>
+      ) : transactions.length === 0 ? (
+        <div className="empty-state">
+          <History size={28} />
+          <strong>Nenhuma movimentação registrada</strong>
+          <span>As operações aparecerão aqui após serem realizadas.</span>
+        </div>
+      ) : (
+        <div className="citizens-list">
+          {transactions.map(transaction => (
+            <div className="citizen-row" key={transaction.id}>
+              <div className="citizen-avatar">
+                <History size={20} />
+              </div>
+
+              <div className="citizen-details">
+                <strong>
+                  {transactionLabel(transaction.transaction_type)}
+                </strong>
+
+                <span>
+                  Origem: {accountDescription(transaction.from_account)}
+                </span>
+
+                <span>
+                  Destino: {accountDescription(transaction.to_account)}
+                </span>
+
+                <strong>
+                  {formatMoney(transaction.amount_cents)}
+                </strong>
+
+                <small>
+                  {transaction.description || 'Sem descrição'}
+                  {' · '}
+                  {formatDate(transaction.created_at)}
+                </small>
+
+                <small>
+                  Status: {transaction.status === 'completed'
+                    ? 'Concluída'
+                    : transaction.status}
+                </small>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // ========================================
 // PAINEL DO CIDADÃO
 // ========================================
@@ -1187,39 +1733,70 @@ export default function App() {
 
             {/* DEMAIS SEÇÕES */}
 
-            {['salaries', 'transfers', 'history', 'settings'].map(pageId => {
-              const page = menuItems.find(item => item.id === pageId);
-              const Icon = page.icon;
+            
+{/* SALÁRIOS */}
 
-              return (
-                <div
-                  key={pageId}
-                  style={{
-                    display: activePage === pageId ? 'block' : 'none'
-                  }}
-                >
-                  <section className="panel-card section-placeholder">
-                    <div className="placeholder-icon"><Icon size={30} /></div>
-                    <span className="section-overline">BANCO ESPERANZA</span>
-                    <h2>{page.label}</h2>
-                    <p>
-                      Esta seção já está criada na estrutura do painel.
-                      As funções serão conectadas ao banco de dados nas próximas etapas.
-                    </p>
-                    <div className="placeholder-note">
-                      <ShieldCheck size={18} />
-                      Área administrativa protegida.
-                    </div>
-                    <button
-                      className="back-dashboard"
-                      onClick={() => setActivePage('overview')}
-                    >
-                      Voltar à visão geral <ArrowRight size={17} />
-                    </button>
-                  </section>
-                </div>
-              );
-            })}
+<div
+  style={{
+    display: activePage === 'salaries' ? 'block' : 'none'
+  }}
+>
+  <FinancialOperationsSection salaryOnly />
+</div>
+
+{/* TRANSFERÊNCIAS E MOVIMENTAÇÕES */}
+
+<div
+  style={{
+    display: activePage === 'transfers' ? 'block' : 'none'
+  }}
+>
+  <FinancialOperationsSection />
+</div>
+
+{/* HISTÓRICO */}
+
+<div
+  style={{
+    display: activePage === 'history' ? 'block' : 'none'
+  }}
+>
+  <TransactionHistorySection />
+</div>
+
+{/* CONFIGURAÇÕES */}
+
+<div
+  style={{
+    display: activePage === 'settings' ? 'block' : 'none'
+  }}
+>
+  <section className="panel-card section-placeholder">
+    <div className="placeholder-icon">
+      <Settings size={30} />
+    </div>
+
+    <span className="section-overline">BANCO ESPERANZA</span>
+    <h2>Configurações</h2>
+
+    <p>
+      As configurações administrativas serão implementadas
+      nas próximas etapas.
+    </p>
+
+    <div className="placeholder-note">
+      <ShieldCheck size={18} />
+      Área administrativa protegida.
+    </div>
+
+    <button
+      className="back-dashboard"
+      onClick={() => setActivePage('overview')}
+    >
+      Voltar à visão geral <ArrowRight size={17} />
+    </button>
+  </section>
+</div>
 
             <footer className="dashboard-footer">
               <span>© 2026 Banco Esperanza</span>
