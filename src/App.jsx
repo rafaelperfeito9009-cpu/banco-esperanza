@@ -52,6 +52,18 @@ function CitizensSection() {
     setLoading(false);
   }
 
+async function reloadAccounts() {
+  const { data, error } = await supabase
+    .from('bank_accounts')
+    .select('*')
+    .eq('citizen_id', citizen.id)
+    .order('created_at', { ascending: true });
+
+  if (!error) {
+    setAccounts(data || []);
+  }
+}
+  
   useEffect(() => {
     loadCitizens();
   }, []);
@@ -1195,6 +1207,10 @@ function CitizenDashboard({ user, onLogout }) {
                 <section className="panel-card">
                   <h3>Minhas contas</h3>
 
+                  <CitizenTransferSection
+  accounts={accounts}
+  onTransferSuccess={reloadAccounts}
+/>
                   {accounts.length === 0 ? (
                     <p>Nenhuma conta bancária vinculada ao seu cadastro.</p>
                   ) : (
@@ -1236,6 +1252,133 @@ function CitizenDashboard({ user, onLogout }) {
         </button>
       </div>
     </main>
+  );
+}
+
+
+function CitizenTransferSection({ accounts, onTransferSuccess }) {
+  const [fromAccountId, setFromAccountId] = useState('');
+  const [destinationAccountNumber, setDestinationAccountNumber] = useState('');
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const activeAccounts = accounts.filter(
+    (account) => account.status === 'active'
+  );
+
+  async function handleTransfer(e) {
+    e.preventDefault();
+    setMessage('');
+    setError('');
+
+    const numericAmount = Number(amount.replace(',', '.'));
+
+    if (!fromAccountId) {
+      setError('Selecione a conta de origem.');
+      return;
+    }
+
+    if (!destinationAccountNumber.trim()) {
+      setError('Informe o número da conta de destino.');
+      return;
+    }
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError('Informe um valor válido.');
+      return;
+    }
+
+    setLoading(true);
+
+    const { data, error: transferError } = await supabase.rpc(
+      'execute_transfer_by_number',
+      {
+        p_from_account_id: fromAccountId,
+        p_destination_account_number: destinationAccountNumber.trim().toUpperCase(),
+        p_amount: numericAmount,
+        p_description: description.trim() || null
+      }
+    );
+
+    if (transferError) {
+      setError(transferError.message);
+      setLoading(false);
+      return;
+    }
+
+    setMessage('Transferência realizada com sucesso!');
+    setDestinationAccountNumber('');
+    setAmount('');
+    setDescription('');
+
+    await onTransferSuccess();
+
+    setLoading(false);
+  }
+
+  return (
+    <section>
+      <h2>Transferência bancária</h2>
+      <p>Envie dinheiro para outra conta do Banco Esperanza.</p>
+
+      <form onSubmit={handleTransfer}>
+        <label>Conta de origem</label>
+        <select
+          value={fromAccountId}
+          onChange={(e) => setFromAccountId(e.target.value)}
+          required
+        >
+          <option value="">Selecione uma conta</option>
+          {activeAccounts.map((account) => (
+            <option key={account.id} value={account.id}>
+              {account.account_number} - ${Number(account.balance).toFixed(2)}
+            </option>
+          ))}
+        </select>
+
+        <label>Número da conta de destino</label>
+        <input
+          type="text"
+          value={destinationAccountNumber}
+          onChange={(e) =>
+            setDestinationAccountNumber(e.target.value.toUpperCase())
+          }
+          placeholder="ES-00000001"
+          maxLength={11}
+          required
+        />
+
+        <label>Valor da transferência (USD)</label>
+        <input
+          type="number"
+          min="0.01"
+          step="0.01"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="0.00"
+          required
+        />
+
+        <label>Descrição (opcional)</label>
+        <input
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Motivo da transferência"
+          maxLength={200}
+        />
+
+        {error && <p style={{ color: 'red' }}>{error}</p>}
+        {message && <p style={{ color: 'green' }}>{message}</p>}
+
+        <button type="submit" disabled={loading || activeAccounts.length === 0}>
+          {loading ? 'Processando...' : 'Realizar transferência'}
+        </button>
+      </form>
+    </section>
   );
 }
 
