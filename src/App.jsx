@@ -3004,14 +3004,13 @@ async function loadRecentTransactions() {
   </section>
 </div>
 
-            <footer className="dashboard-footer">
+                        <footer className="dashboard-footer">
               <span>© 2026 Banco Esperanza</span>
               <span>ES · USD · Sistema administrativo</span>
             </footer>
-                    </section>
-        </div>
-      </div>
-    </main>
+          </div>
+        </section>
+      </main>
     );
   }
 
