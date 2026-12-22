@@ -341,7 +341,6 @@ async function toggleAccountStatus(account) {
     })
     .eq('id', account.id)
     .eq('citizen_id', selectedProfile.id)
-    .eq('status', account.status)
     .select('id, account_number, balance, currency, status, created_at, block_reason')
     .single();
 
@@ -359,51 +358,7 @@ async function toggleAccountStatus(account) {
       ? 'Conta bloqueada com sucesso!'
       : 'Conta desbloqueada com sucesso!'
   );
-}
-
-async function closeBankAccount(account) {
-  if (account.status === 'closed') return;
-
-  if (Number(account.balance) !== 0) {
-    setProfileMessage(
-      'Não é possível encerrar uma conta que possui saldo. Faça o saque ou transfira o valor primeiro.'
-    );
-    return;
-  }
-
-  const confirmed = window.confirm(
-    `Deseja realmente encerrar a conta ${account.account_number}?\n\nEssa ação não poderá ser desfeita.`
-  );
-
-  if (!confirmed) return;
-
-  const { data, error } = await supabase
-    .from('bank_accounts')
-    .update({
-      status: 'closed',
-      block_reason: null
-    })
-    .eq('id', account.id)
-    .eq('citizen_id', selectedProfile.id)
-    .eq('status', account.status)
-    .eq('balance', 0)
-    .select('id, account_number, balance, currency, status, created_at, block_reason')
-    .single();
-
-  if (error) {
-    setProfileMessage(
-      'Erro ao encerrar conta. Verifique se o saldo continua zerado: ' + error.message
-    );
-    return;
-  }
-
-  setProfileAccounts(previous =>
-    previous.map(item => item.id === account.id ? data : item)
-  );
-
-  setProfileMessage('Conta encerrada com sucesso!');
-}
-  
+}  
   function formatMoney(value, currency = 'USD') {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -634,54 +589,7 @@ async function closeBankAccount(account) {
           ) : (
             <div className="citizens-list">
   
-{profileAccounts.map(account => (
-  <div className="citizen-row" key={account.id}>
-    <div className="citizen-avatar">
-      <Wallet size={20} />
-    </div>
-
-    <div className="citizen-details">
-      <strong>{account.account_number}</strong>
-
-      <span>
-        {formatMoney(account.balance, account.currency)}
-      </span>
-
-      <small>Situação: {account.status}</small>
-
-      {account.status === 'blocked' && account.block_reason && (
-        <p>Motivo do bloqueio: {account.block_reason}</p>
-      )}
-
-      {account.status !== 'closed' && (
-        <>
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => toggleAccountStatus(account)}
-          >
-            {account.status === 'active'
-              ? 'Bloquear conta'
-              : 'Desbloquear conta'}
-          </button>
-
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => closeBankAccount(account)}
-          >
-            Encerrar conta
-          </button>
-        </>
-      )}
-
-      {account.status === 'closed' && (
-        <small>Esta conta foi encerrada.</small>
-      )}
-    </div>
-  </div>
-))}
-            </div>
+{profileAccounts.map(account => (            </div>
           )}
 
           {profileMessage && (
