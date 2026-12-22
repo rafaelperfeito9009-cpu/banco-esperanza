@@ -681,21 +681,6 @@ async function closeBankAccount(account) {
     </div>
   </div>
 ))}
-
-        {account.status !== 'closed' && (
-          <button
-            type="button"
-            className="text-link"
-            onClick={() => toggleAccountStatus(account)}
-          >
-            {account.status === 'active'
-              ? 'Bloquear conta'
-              : 'Desbloquear conta'}
-          </button>
-        )}
-      </div>
-    </div>
-  ))}
             </div>
           )}
 
