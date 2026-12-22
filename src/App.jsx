@@ -2253,9 +2253,9 @@ useEffect(() => {
                   </span>
                 )}
 
-                <astrong>{formatMoney(transaction.amount_cents)}</strong>
+                <strong>{formatMoney(transaction.amount_cents)}</strong>
 
-                <small>
+                                <small>
                   {transaction.description || 'Sem descrição'}
                   {' · '}
                   {formatDate(transaction.created_at)}
