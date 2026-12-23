@@ -1145,3 +1145,50 @@ form input:focus {
     font-size: 11px;
   }
 }
+
+/* ========================================
+   BOTÕES DE EXPORTAÇÃO DO COMPROVANTE
+======================================== */
+
+.receipt-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px auto 30px;
+}
+
+.receipt-actions button {
+  border: none;
+  border-radius: 6px;
+  padding: 12px 24px;
+  background: #172b43;
+  color: #ffffff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.receipt-actions button:hover {
+  background: #a4864f;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(20, 36, 56, 0.15);
+}
+
+.receipt-actions button:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 600px) {
+  .receipt-actions {
+    flex-direction: column;
+    padding: 0 10px;
+  }
+
+  .receipt-actions button {
+    width: 100%;
+  }
+}
