@@ -2754,26 +2754,29 @@ function AdminsSection() {
           Nenhum administrador encontrado.
         </div>
       ) : (
+        
         <div className="admin-list">
-  {admins.map((admin) => (
-    <div className="admin-list-item admin-entry" key={admin.user_id}>
-      <div>
-        <strong>{admin.email || 'E-mail indisponível'}</strong>
-        <small>
-          Desde {admin.created_at
-            ? new Date(admin.created_at).toLocaleDateString('pt-BR')
-            : 'data indisponível'}
-        </small>
-      </div>
+          {admins.map((admin) => (
+            <div className="admin-list-item admin-entry" key={admin.user_id}>
+              <div>
+                <strong>{admin.email || 'E-mail indisponível'}</strong>
+                <small>
+                  Desde {admin.created_at
+                    ? new Date(admin.created_at).toLocaleDateString('pt-BR')
+                    : 'data indisponível'}
+                </small>
+              </div>
 
-      <button
-        type="button"
-        onClick={() => handleRemoveAdmin(admin.user_id)}
-        disabled={saving}
-      >
-        Remover
-      </button>
+              <button
+                type="button"
+                onClick={() => handleRemoveAdmin(admin.user_id)}
+                disabled={saving}
+              >
+                Remover
+              </button>
             </div>
+          ))}
+        </div>
       )}
     </section>
   );
