@@ -2707,7 +2707,7 @@ function AdminsSection() {
   }
 
   return (
-    <section className="panel-card">
+    <section className="panel-card admins-management">
       <span className="section-overline">BANCO ESPERANZA</span>
       <h2>Administradores</h2>
 
@@ -2715,7 +2715,7 @@ function AdminsSection() {
         Gerencie os usuários que possuem acesso administrativo ao banco.
       </p>
 
-      <form onSubmit={handleAddAdmin}>
+      <form onSubmit={handleAddAdmin} className="admin-form">
         <label>E-mail da conta existente</label>
 
         <input
@@ -2737,7 +2737,7 @@ function AdminsSection() {
         </div>
       )}
 
-      <div className="admin-list-header">
+      <div className="admin-list-header admin-list-heading">
         <h3>Administradores cadastrados</h3>
 
         <button
@@ -2756,7 +2756,7 @@ function AdminsSection() {
           Nenhum administrador encontrado.
         </div>
       ) : (
-        <div className="admin-list">
+        <div className="admin-list-item admin-entry" key={admin.user_id}>
           {admins.map((admin) => (
             <div className="admin-list-item" key={admin.user_id}>
               <div>
