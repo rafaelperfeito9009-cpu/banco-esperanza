@@ -2775,9 +2775,13 @@ function AdminsSection() {
       >
         Remover
       </button>
-    </div>
-  ))}
-</div>
+            </div>
+      )}
+    </section>
+  );
+}
+
+export default function App() {
 
 export default function App() {
   const [loginType, setLoginType] = useState('admin');
