@@ -1445,3 +1445,114 @@ form input:focus {
     min-height: 46px;
   }
 }
+
+/* ========================================
+   HISTÓRICO DO CIDADÃO
+======================================== */
+
+.citizen-history-section {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 24px 0;
+  padding: 24px;
+}
+
+.citizen-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.citizen-history-heading h3 {
+  margin: 0 0 6px;
+}
+
+.citizen-history-heading p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.citizen-history-heading button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.citizen-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.citizen-history-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.citizen-history-avatar {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.citizen-history-details {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.5;
+}
+
+.citizen-history-details > span,
+.citizen-history-details > small {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.history-transaction-title {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.history-transaction-amount {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.citizen-history-details > small {
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .citizen-history-section {
+    padding: 18px 12px;
+  }
+
+  .citizen-history-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .citizen-history-row {
+    padding: 13px 10px;
+    gap: 10px;
+  }
+
+  .history-transaction-title {
+    font-size: 13px;
+  }
+
+  .history-transaction-amount {
+    font-size: 16px;
+  }
+}
