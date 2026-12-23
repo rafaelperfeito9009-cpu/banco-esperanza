@@ -1422,82 +1422,119 @@ function FinancialOperationsSection({ salaryOnly = false }) {
             </button>
           </form>
         )}
-        {receipt && (
-  <div className="transaction-receipt">
-    <div className="receipt-header">
-      <Wallet size={28} />
-      <h3>BANCO ESPERANZA</h3>
-      <span>COMPROVANTE DE OPERAÇÃO</span>
+        
+{receipt && (
+  <>
+    <div className="transaction-receipt">
+      <div className="receipt-header">
+        <Wallet size={28} />
+        <h3>BANCO ESPERANZA</h3>
+        <span>COMPROVANTE DE OPERAÇÃO</span>
+      </div>
+
+      <div className="receipt-divider" />
+
+      <p>
+        <strong>Código da operação:</strong>
+        <br />
+        {receipt.id}
+      </p>
+
+      <p>
+        <strong>Tipo:</strong>
+        <br />
+        {{
+          deposit: 'Depósito',
+          withdrawal: 'Saque',
+          transfer: 'Transferência',
+          salary: 'Pagamento de salário'
+        }[receipt.transaction_type]}
+      </p>
+
+      <p>
+        <strong>Valor:</strong>
+        <br />
+        {formatMoney(receipt.amount_cents / 100)}
+      </p>
+
+      {receipt.origin && (
+        <p>
+          <strong>Conta de origem:</strong>
+          <br />
+          {receipt.origin.account_number} · {
+            receipt.origin.citizens?.full_name ||
+            receipt.origin.citizens?.character_name
+          }
+        </p>
+      )}
+
+      {receipt.destination && (
+        <p>
+          <strong>Conta de destino:</strong>
+          <br />
+          {receipt.destination.account_number} · {
+            receipt.destination.citizens?.full_name ||
+            receipt.destination.citizens?.character_name
+          }
+        </p>
+      )}
+
+      <p>
+        <strong>Descrição:</strong>
+        <br />
+        {receipt.description || 'Não informada'}
+      </p>
+
+      <p>
+        <strong>Data:</strong>
+        <br />
+        {new Date(receipt.created_at).toLocaleString('pt-BR')}
+      </p>
+
+      <p>
+        <strong>Status:</strong> {receipt.status}
+      </p>
+
+      <div className="receipt-divider" />
+
+      <strong>Banco Esperanza · ES · USD</strong>
     </div>
 
-    <div className="receipt-divider" />
+    <div className="receipt-actions">
+      <button
+        type="button"
+        onClick={() => window.print()}
+      >
+        Baixar PDF
+      </button>
 
-    <p>
-      <strong>Código da operação:</strong>
-      <br />
-      {receipt.id}
-    </p>
+      <button
+        type="button"
+        onClick={async () => {
+          const element = document.querySelector('.transaction-receipt');
 
-    <p>
-      <strong>Tipo:</strong>
-      <br />
-      {{
-        deposit: 'Depósito',
-        withdrawal: 'Saque',
-        transfer: 'Transferência',
-        salary: 'Pagamento de salário'
-      }[receipt.transaction_type]}
-    </p>
+          if (!element || !window.html2canvas) {
+            alert('Não foi possível gerar a imagem.');
+            return;
+          }
 
-    <p>
-      <strong>Valor:</strong>
-      <br />
-      {formatMoney(receipt.amount_cents / 100)}
-    </p>
+          const canvas = await window.html2canvas(element, {
+            scale: 2,
+            backgroundColor: '#ffffff'
+          });
 
-    {receipt.origin && (
-      <p>
-        <strong>Conta de origem:</strong>
-        <br />
-        {receipt.origin.account_number} · {
-          receipt.origin.citizens?.full_name ||
-          receipt.origin.citizens?.character_name
-        }
-      </p>
-    )}
-
-    {receipt.destination && (
-      <p>
-        <strong>Conta de destino:</strong>
-        <br />
-        {receipt.destination.account_number} · {
-          receipt.destination.citizens?.full_name ||
-          receipt.destination.citizens?.character_name
-        }
-      </p>
-    )}
-
-    <p>
-      <strong>Descrição:</strong>
-      <br />
-      {receipt.description || 'Não informada'}
-    </p>
-
-    <p>
-      <strong>Data:</strong>
-      <br />
-      {new Date(receipt.created_at).toLocaleString('pt-BR')}
-    </p>
-
-    <p>
-      <strong>Status:</strong> {receipt.status}
-    </p>
-
-    <div className="receipt-divider" />
-
-    <strong>Banco Esperanza · ES · USD</strong>
-  </div>
+          const link = document.createElement('a');
+          link.download = `comprovante-esperanza-${receipt.id}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        }}
+      >
+        Baixar PNG
+      </button>
+    </div>
+  </>
 )}
+
       </section>
 
       <section className="panel-card">
