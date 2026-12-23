@@ -1947,3 +1947,175 @@ form input:focus {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ========================================
+   PAINEL ADMINISTRATIVO - CIDADÃOS
+======================================== */
+
+.citizens-management {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.citizens-management > .panel-card {
+  min-width: 0;
+  padding: 26px;
+  border-radius: 12px;
+}
+
+.citizens-management .panel-heading {
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.citizens-management .panel-heading h3 {
+  margin: 0 0 7px;
+  line-height: 1.3;
+}
+
+.citizens-management .panel-heading p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* FORMULÁRIOS */
+
+.citizens-management .citizen-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-width: 620px;
+}
+
+.citizens-management .citizen-form label {
+  margin-top: 7px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.citizens-management .citizen-form input,
+.citizens-management .citizen-form select {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.citizens-management .citizen-form small {
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.citizens-management .citizen-submit {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 11px 22px;
+}
+
+/* MENSAGENS */
+
+.citizens-management .citizen-message {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+
+/* LISTA DE CIDADÃOS */
+
+.citizen-list-card .citizens-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.citizen-list-card .citizen-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.citizen-list-card .citizen-avatar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.citizen-list-card .citizen-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.citizen-list-card .citizen-details strong,
+.citizen-list-card .citizen-details span,
+.citizen-list-card .citizen-details small {
+  overflow-wrap: anywhere;
+}
+
+.citizen-list-card .citizen-row > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.citizen-list-card .empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 30px 16px;
+  text-align: center;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .citizens-management {
+    gap: 16px;
+  }
+
+  .citizens-management > .panel-card {
+    padding: 19px 15px;
+  }
+
+  .citizens-management .panel-heading {
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .citizens-management .citizen-submit {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .citizen-list-card .citizen-row {
+    gap: 11px;
+    padding: 13px 10px;
+    align-items: flex-start;
+  }
+
+  .citizen-list-card .citizen-row > button {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .citizen-list-card .citizen-row {
+    flex-wrap: wrap;
+  }
+
+  .citizen-list-card .citizen-row > button {
+    margin-left: 48px;
+  }
+}
