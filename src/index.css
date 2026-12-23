@@ -2618,3 +2618,173 @@ form input:focus {
     font-size: 18px;
   }
 }
+/* ========================================
+   CONFIGURAÇÕES - ADMINISTRADORES
+======================================== */
+
+.admins-management {
+  min-width: 0;
+  padding: 26px;
+  border-radius: 12px;
+}
+
+.admins-management > h2 {
+  margin: 10px 0;
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+.admins-management > p {
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+
+/* FORMULÁRIO */
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+  max-width: 620px;
+  margin-bottom: 22px;
+}
+
+.admin-form label {
+  margin-top: 5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.admin-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+
+.admin-form button {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 11px 22px;
+}
+
+/* MENSAGENS */
+
+.admins-management .form-message {
+  margin: 14px 0 22px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* CABEÇALHO DA LISTA */
+
+.admin-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0 18px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(36, 48, 68, 0.12);
+}
+
+.admin-list-heading h3 {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.admin-list-heading button {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 9px 16px;
+}
+
+/* LISTA DE ADMINISTRADORES */
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 17px 18px;
+  border-radius: 10px;
+}
+
+.admin-entry > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.admin-entry strong,
+.admin-entry small {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.admin-entry button {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 8px 16px;
+}
+
+/* ESTADOS VAZIOS */
+
+.admins-management .empty-state {
+  padding: 25px 16px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .admins-management {
+    padding: 19px 15px;
+  }
+
+  .admins-management > h2 {
+    font-size: 24px;
+  }
+
+  .admin-form {
+    width: 100%;
+  }
+
+  .admin-form button {
+    width: 100%;
+  }
+
+  .admin-list-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .admin-list-heading button {
+    width: 100%;
+  }
+
+  .admin-entry {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 12px;
+  }
+
+  .admin-entry button {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+}
