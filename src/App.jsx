@@ -2179,11 +2179,11 @@ setLoading(false);
   }
 
   return (
-    <section>
+    <section className="citizen-transfer-section">
       <h2>Transferência bancária</h2>
       <p>Envie dinheiro para outra conta do Banco Esperanza.</p>
 
-      <form onSubmit={handleTransfer}>
+      <form onSubmit={handleTransfer} className="citizen-transfer-form">
         <label>Conta de origem</label>
         <select
           value={fromAccountId}
