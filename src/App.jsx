@@ -401,7 +401,7 @@ async function toggleAccountStatus(account) {
             </button>
           </div>
 
-          <div className="citizen-profile">
+          <div className="citizen-profile citizen-profile-layout">
             <h2>
               {selectedProfile.full_name || selectedProfile.character_name}
             </h2>
@@ -435,7 +435,7 @@ async function toggleAccountStatus(account) {
             <hr />
 
             
-<div className="panel-heading">
+<div className="panel-heading citizen-data-heading">
   <div>
     <h3>Dados pessoais</h3>
     <p>Informações cadastrais do cidadão.</p>
@@ -569,7 +569,7 @@ async function toggleAccountStatus(account) {
           </div>
         </section>
 
-        <section className="panel-card">
+        <section className="panel-card citizen-accounts-card">
           <div className="panel-heading">
             <div>
               <h3>Contas bancárias</h3>
