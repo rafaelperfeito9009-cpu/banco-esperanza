@@ -1068,6 +1068,7 @@ function FinancialOperationsSection({ salaryOnly = false }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
+  const [receipt, setReceipt] = useState(null);
 
   async function loadAccounts() {
     setLoading(true);
@@ -1205,18 +1206,51 @@ function FinancialOperationsSection({ salaryOnly = false }) {
       );
       setMessageError(true);
     } else {
-      setMessage(
-        `Operação realizada com sucesso! Código: ${data}`
-      );
-      setMessageError(false);
+  const { data: transactionData, error: receiptError } =
+    await supabase
+      .from('transactions')
+      .select(`
+        id,
+        transaction_type,
+        amount_cents,
+        description,
+        status,
+        created_at,
+        from_account_id,
+        to_account_id
+      `)
+      .eq('id', data)
+      .single();
 
-      setFromAccountId('');
-      setToAccountId('');
-      setAmount('');
-      setDescription('');
+  if (receiptError) {
+    console.error('Erro ao carregar comprovante:', receiptError);
 
-      await loadAccounts();
-    }
+    setMessage(
+      `Operação realizada! Código: ${data}. Não foi possível carregar o comprovante.`
+    );
+    setMessageError(false);
+  } else {
+    setReceipt({
+      ...transactionData,
+      origin: accounts.find(
+        account => account.id === transactionData.from_account_id
+      ),
+      destination: accounts.find(
+        account => account.id === transactionData.to_account_id
+      )
+    });
+
+    setMessage('Operação realizada com sucesso!');
+    setMessageError(false);
+  }
+
+  setFromAccountId('');
+  setToAccountId('');
+  setAmount('');
+  setDescription('');
+
+  await loadAccounts();
+}
 
     setSaving(false);
   }
@@ -1388,6 +1422,82 @@ function FinancialOperationsSection({ salaryOnly = false }) {
             </button>
           </form>
         )}
+        {receipt && (
+  <div className="transaction-receipt">
+    <div className="receipt-header">
+      <Wallet size={28} />
+      <h3>BANCO ESPERANZA</h3>
+      <span>COMPROVANTE DE OPERAÇÃO</span>
+    </div>
+
+    <div className="receipt-divider" />
+
+    <p>
+      <strong>Código da operação:</strong>
+      <br />
+      {receipt.id}
+    </p>
+
+    <p>
+      <strong>Tipo:</strong>
+      <br />
+      {{
+        deposit: 'Depósito',
+        withdrawal: 'Saque',
+        transfer: 'Transferência',
+        salary: 'Pagamento de salário'
+      }[receipt.transaction_type]}
+    </p>
+
+    <p>
+      <strong>Valor:</strong>
+      <br />
+      {formatMoney(receipt.amount_cents / 100)}
+    </p>
+
+    {receipt.origin && (
+      <p>
+        <strong>Conta de origem:</strong>
+        <br />
+        {receipt.origin.account_number} · {
+          receipt.origin.citizens?.full_name ||
+          receipt.origin.citizens?.character_name
+        }
+      </p>
+    )}
+
+    {receipt.destination && (
+      <p>
+        <strong>Conta de destino:</strong>
+        <br />
+        {receipt.destination.account_number} · {
+          receipt.destination.citizens?.full_name ||
+          receipt.destination.citizens?.character_name
+        }
+      </p>
+    )}
+
+    <p>
+      <strong>Descrição:</strong>
+      <br />
+      {receipt.description || 'Não informada'}
+    </p>
+
+    <p>
+      <strong>Data:</strong>
+      <br />
+      {new Date(receipt.created_at).toLocaleString('pt-BR')}
+    </p>
+
+    <p>
+      <strong>Status:</strong> {receipt.status}
+    </p>
+
+    <div className="receipt-divider" />
+
+    <strong>Banco Esperanza · ES · USD</strong>
+  </div>
+)}
       </section>
 
       <section className="panel-card">
