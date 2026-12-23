@@ -384,8 +384,8 @@ async function toggleAccountStatus(account) {
   // PERFIL INDIVIDUAL DO CIDADÃO
   if (selectedProfile) {
     return (
-      <div className="citizens-section">
-        <section className="panel-card">
+      <div className="citizens-section citizens-management">
+        <section className="panel-card citizen-create-card">
           <div className="panel-heading">
             <div>
               <h3>Perfil do cidadão</h3>
@@ -681,10 +681,10 @@ async function toggleAccountStatus(account) {
         </form>
       </section>
 
-      <section className="panel-card">
-        <div className="panel-heading">
-          <div>
-            <h3>Criar acesso ao internet banking</h3>
+      <section className="panel-card citizen-access-card">
+  <div className="panel-heading">
+    <div>
+      <h3>Criar acesso ao internet banking</h3>
             <p>Defina uma senha provisória para um cidadão cadastrado.</p>
           </div>
         </div>
@@ -748,10 +748,10 @@ async function toggleAccountStatus(account) {
         </form>
       </section>
 
-      <section className="panel-card">
-        <div className="panel-heading">
-          <div>
-            <h3>Cidadãos cadastrados</h3>
+      <section className="panel-card citizen-list-card">
+  <div className="panel-heading">
+    <div>
+      <h3>Cidadãos cadastrados</h3>
             <p>{citizens.length} registro(s) encontrado(s)</p>
           </div>
 
