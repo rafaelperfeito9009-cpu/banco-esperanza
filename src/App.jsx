@@ -1260,8 +1260,8 @@ function FinancialOperationsSection({ salaryOnly = false }) {
     : 'Movimentações bancárias';
 
   return (
-    <div className="accounts-section">
-      <section className="panel-card">
+    <div className="accounts-section accounts-management">
+  <section className="panel-card account-create-card">
         <div className="panel-heading">
           <div>
             <h3>{title}</h3>
@@ -1537,10 +1537,10 @@ function FinancialOperationsSection({ salaryOnly = false }) {
 
       </section>
 
-      <section className="panel-card">
-        <div className="panel-heading">
-          <div>
-            <h3>Contas disponíveis</h3>
+      <section className="panel-card account-list-card">
+  <div className="panel-heading">
+    <div>
+      <h3>Contas bancárias</h3>
             <p>{accounts.length} conta(s) ativa(s)</p>
           </div>
 
@@ -1556,12 +1556,12 @@ function FinancialOperationsSection({ salaryOnly = false }) {
 
         <div className="citizens-list">
           {accounts.map(account => (
-            <div className="citizen-row" key={account.id}>
-              <div className="citizen-avatar">
-                <Wallet size={20} />
-              </div>
+            <div className="citizen-row account-row" key={account.id}>
+              <div className="citizen-avatar account-avatar">
+  <Wallet size={20} />
+</div>
 
-              <div className="citizen-details">
+              <div className="citizen-details account-details">
                 <strong>
                   {account.citizens?.full_name ||
                     account.citizens?.character_name ||
