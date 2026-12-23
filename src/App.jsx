@@ -766,50 +766,36 @@ async function toggleAccountStatus(account) {
         </div>
 
               {loading ? (
-        <div className="empty-state">Carregando administradores...</div>
-      ) : admins.length === 0 ? (
-        <div className="empty-state">
-          Nenhum administrador encontrado.
+  <div className="empty-state">Carregando administradores...</div>
+) : admins.length === 0 ? (
+  <div className="empty-state">
+    Nenhum administrador encontrado.
+  </div>
+) : (
+  <div className="admin-list">
+    {admins.map((admin) => (
+      <div className="admin-list-item admin-entry" key={admin.user_id}>
+        <div>
+          <strong>{admin.email || 'E-mail indisponível'}</strong>
+          <small>
+            Desde {admin.created_at
+              ? new Date(admin.created_at).toLocaleDateString('pt-BR')
+              : 'data indisponível'}
+          </small>
         </div>
-      ) : (
-        <div className="admin-list">
-  {admins.map((admin) => (
-    <div className="admin-list-item admin-entry" key={admin.user_id}>
-      <div>
-        <strong>{admin.email || 'E-mail indisponível'}</strong>
-        <small>
-          Desde {admin.created_at
-            ? new Date(admin.created_at).toLocaleDateString('pt-BR')
-            : 'data indisponível'}
-        </small>
+
+        <button
+          type="button"
+          onClick={() => handleRemoveAdmin(admin.user_id)}
+          disabled={saving}
+        >
+          Remover
+        </button>
       </div>
-
-      <button
-        type="button"
-        onClick={() => handleRemoveAdmin(admin.user_id)}
-        disabled={saving}
-      >
-        Remover
-      </button>
-    </div>
-  ))}
-</div>
-
-              <button
-                type="button"
-                onClick={() => handleRemoveAdmin(admin.user_id)}
-                disabled={saving}
-              >
-                Remover
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
+    ))}
+  </div>
+)}
+        
 // ========================================
 // SEÇÃO DE CONTAS BANCÁRIAS
 // ========================================
