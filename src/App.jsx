@@ -783,6 +783,14 @@ async function toggleAccountStatus(account) {
             : 'data indisponível'}
         </small>
       </div>
+
+      <button
+        type="button"
+        onClick={() => handleRemoveAdmin(admin.user_id)}
+        disabled={saving}
+      >
+        Remover
+      </button>
     </div>
   ))}
 </div>
