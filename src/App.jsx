@@ -773,16 +773,19 @@ async function toggleAccountStatus(account) {
         </div>
       ) : (
         <div className="admin-list">
-          {admins.map((admin) => (
-            <div className="admin-list-item admin-entry" key={admin.user_id}>
-              <div>
-                <strong>{admin.email || 'E-mail indisponível'}</strong>
-                <small>
-                  Desde {admin.created_at
-                    ? new Date(admin.created_at).toLocaleDateString('pt-BR')
-                    : 'data indisponível'}
-                </small>
-              </div>
+  {admins.map((admin) => (
+    <div className="admin-list-item admin-entry" key={admin.user_id}>
+      <div>
+        <strong>{admin.email || 'E-mail indisponível'}</strong>
+        <small>
+          Desde {admin.created_at
+            ? new Date(admin.created_at).toLocaleDateString('pt-BR')
+            : 'data indisponível'}
+        </small>
+      </div>
+    </div>
+  ))}
+</div>
 
               <button
                 type="button"
@@ -2764,8 +2767,6 @@ function AdminsSection() {
     </section>
   );
 }
-
-export default function App() {
 
 export default function App() {
   const [loginType, setLoginType] = useState('admin');
