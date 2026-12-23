@@ -1192,3 +1192,43 @@ form input:focus {
     width: 100%;
   }
 }
+
+/* ========================================
+   IMPRESSÃO DO COMPROVANTE EM PDF
+======================================== */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .transaction-receipt,
+  .transaction-receipt * {
+    visibility: visible !important;
+  }
+
+  .transaction-receipt {
+    position: absolute !important;
+    top: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 100% !important;
+    max-width: 520px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    border: 1px solid #e7e3d9 !important;
+    border-top: 4px solid #172b43 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .receipt-actions {
+    display: none !important;
+  }
+}
