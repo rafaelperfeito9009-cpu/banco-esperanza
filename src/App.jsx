@@ -2463,8 +2463,8 @@ function CitizenTransactionHistory({ accounts, refreshKey }) {
   }
 
   return (
-    <section className="panel-card">
-      <div className="panel-heading">
+    <section className="panel-card citizen-history-section">
+      <div className="panel-heading citizen-history-heading">
         <div>
           <h3>Meu histórico</h3>
           <p>Suas últimas 100 movimentações bancárias.</p>
@@ -2491,19 +2491,19 @@ function CitizenTransactionHistory({ accounts, refreshKey }) {
           <span>Suas operações aparecerão aqui.</span>
         </div>
       ) : (
-        <div className="citizens-list">
+        <div className="citizens-list citizen-history-list">
           {transactions.map(transaction => (
-            <div className="citizen-row" key={transaction.id}>
-              <div className="citizen-avatar">
+            <div className="citizen-row citizen-history-row" key={transaction.id}>
+              <div className="citizen-avatar citizen-history-avatar">
                 <History size={20} />
               </div>
 
-              <div className="citizen-details">
-                <strong>
-                  {transactionLabel(transaction.transaction_type)}
-                  {' · '}
-                  {transactionDirection(transaction)}
-                </strong>
+              <div className="citizen-details citizen-history-details">
+                <strong className="history-transaction-title">
+  {transactionLabel(transaction.transaction_type)}
+  {' · '}
+  {transactionDirection(transaction)}
+</strong>
 
                 {transaction.from_account && (
                   <span>
@@ -2517,9 +2517,9 @@ function CitizenTransactionHistory({ accounts, refreshKey }) {
                   </span>
                 )}
 
-                <strong>
-                  {formatMoney(transaction.amount_cents)}
-                </strong>
+                <strong className="history-transaction-amount">
+  {formatMoney(transaction.amount_cents)}
+</strong>
 
                 <small>
                   {transaction.description || 'Sem descrição'}
