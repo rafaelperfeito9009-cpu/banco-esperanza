@@ -2093,6 +2093,7 @@ function CitizenTransferSection({ accounts, onTransferSuccess }) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState(null);
 
   const activeAccounts = accounts.filter(
     (account) => account.status === 'active'
@@ -2138,14 +2139,43 @@ function CitizenTransferSection({ accounts, onTransferSuccess }) {
       return;
     }
 
-    setMessage('Transferência realizada com sucesso!');
-    setDestinationAccountNumber('');
-    setAmount('');
-    setDescription('');
+    
+const { data: transactionData, error: receiptError } =
+  await supabase
+    .from('transactions')
+    .select(`
+      id,
+      transaction_type,
+      amount_cents,
+      description,
+      status,
+      created_at
+    `)
+    .eq('id', data)
+    .single();
 
-    await onTransferSuccess();
+if (receiptError) {
+  console.error('Erro ao carregar comprovante:', receiptError);
+  setMessage('Transferência realizada, mas não foi possível carregar o comprovante.');
+} else {
+  setReceipt({
+    ...transactionData,
+    origin: accounts.find(
+      account => account.id === fromAccountId
+    ),
+    destinationAccountNumber: destinationAccountNumber.trim().toUpperCase()
+  });
 
-    setLoading(false);
+  setMessage('Transferência realizada com sucesso!');
+}
+
+setDestinationAccountNumber('');
+setAmount('');
+setDescription('');
+
+await onTransferSuccess();
+
+setLoading(false);
   }
 
   return (
@@ -2206,7 +2236,108 @@ function CitizenTransferSection({ accounts, onTransferSuccess }) {
         <button type="submit" disabled={loading || activeAccounts.length === 0}>
           {loading ? 'Processando...' : 'Realizar transferência'}
         </button>
+      
       </form>
+
+      {receipt && (
+        <>
+          <div className="transaction-receipt">
+            <div className="receipt-header">
+              <Wallet size={28} />
+              <h3>BANCO ESPERANZA</h3>
+              <span>COMPROVANTE DE TRANSFERÊNCIA</span>
+            </div>
+
+            <div className="receipt-divider" />
+
+            <p>
+              <strong>Código da operação:</strong>
+              <br />
+              {receipt.id}
+            </p>
+
+            <p>
+              <strong>Tipo:</strong>
+              <br />
+              Transferência
+            </p>
+
+            <p>
+              <strong>Valor:</strong>
+              <br />
+              {new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+              }).format(receipt.amount_cents / 100)}
+            </p>
+
+            <p>
+              <strong>Conta de origem:</strong>
+              <br />
+              {receipt.origin?.account_number || 'Não informada'}
+            </p>
+
+            <p>
+              <strong>Conta de destino:</strong>
+              <br />
+              {receipt.destinationAccountNumber}
+            </p>
+
+            <p>
+              <strong>Descrição:</strong>
+              <br />
+              {receipt.description || 'Não informada'}
+            </p>
+
+            <p>
+              <strong>Data:</strong>
+              <br />
+              {new Date(receipt.created_at).toLocaleString('pt-BR')}
+            </p>
+
+            <p>
+              <strong>Status:</strong> {receipt.status}
+            </p>
+
+            <div className="receipt-divider" />
+
+            <strong>Banco Esperanza · ES · USD</strong>
+          </div>
+
+          <div className="receipt-actions">
+            <button
+              type="button"
+              onClick={() => window.print()}
+            >
+              Baixar PDF
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const element = document.querySelector('.transaction-receipt');
+
+                if (!element || !window.html2canvas) {
+                  alert('Não foi possível gerar a imagem.');
+                  return;
+                }
+
+                const canvas = await window.html2canvas(element, {
+                  scale: 2,
+                  backgroundColor: '#ffffff'
+                });
+
+                const link = document.createElement('a');
+                link.download = `comprovante-esperanza-${receipt.id}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+              }}
+            >
+              Baixar PNG
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }
