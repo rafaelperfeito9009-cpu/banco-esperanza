@@ -1736,7 +1736,7 @@ function TransactionHistorySection() {
   }
 
   return (
-    <section className="panel-card">
+  <section className="panel-card transaction-history-panel">
       <div className="panel-heading">
         <div>
           <h3>Histórico de transações</h3>
@@ -1756,7 +1756,7 @@ function TransactionHistorySection() {
         </button>
       </div>
 
-      <div className="citizen-form">
+      <div className="citizen-form transaction-filters">
         <label htmlFor="transaction-search">
           Buscar cidadão ou conta
         </label>
@@ -1848,14 +1848,14 @@ function TransactionHistorySection() {
           <span>Experimente alterar os filtros.</span>
         </div>
       ) : (
-        <div className="citizens-list">
+        <div className="citizens-list transaction-list">
           {filteredTransactions.map(transaction => (
-            <div className="citizen-row" key={transaction.id}>
-              <div className="citizen-avatar">
-                <History size={20} />
-              </div>
+            <div className="citizen-row transaction-row" key={transaction.id}>
+              <div className="citizen-avatar transaction-avatar">
+  <History size={20} />
+</div>
 
-              <div className="citizen-details">
+              <div className="citizen-details transaction-details">
                 <strong>
                   {transactionLabel(transaction.transaction_type)}
                 </strong>
