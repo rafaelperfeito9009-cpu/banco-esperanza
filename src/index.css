@@ -2315,3 +2315,154 @@ form input:focus {
     padding: 13px 10px;
   }
 }
+
+/* ========================================
+   CONTAS BANCÁRIAS - PAINEL ADMINISTRATIVO
+======================================== */
+
+.accounts-management {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.accounts-management > .panel-card {
+  min-width: 0;
+  padding: 26px;
+  border-radius: 12px;
+}
+
+.accounts-management .panel-heading {
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.accounts-management .panel-heading h3 {
+  margin: 0 0 7px;
+  line-height: 1.3;
+}
+
+.accounts-management .panel-heading p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* FORMULÁRIO DE ABERTURA */
+
+.account-create-card .citizen-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-width: 620px;
+}
+
+.account-create-card .citizen-form label {
+  margin-top: 7px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.account-create-card .citizen-form input,
+.account-create-card .citizen-form select {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+
+.account-create-card .citizen-submit {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 11px 22px;
+}
+
+/* LISTA DE CONTAS */
+
+.account-list-card .citizens-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.account-list-card .account-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.account-list-card .account-avatar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.account-list-card .account-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.45;
+}
+
+.account-list-card .account-details strong,
+.account-list-card .account-details span,
+.account-list-card .account-details small {
+  overflow-wrap: anywhere;
+}
+
+.account-list-card .account-details strong:last-of-type {
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+/* ESTADOS VAZIOS E MENSAGENS */
+
+.accounts-management .empty-state {
+  line-height: 1.5;
+}
+
+.accounts-management .citizen-message {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .accounts-management {
+    gap: 16px;
+  }
+
+  .accounts-management > .panel-card {
+    padding: 19px 15px;
+  }
+
+  .accounts-management .panel-heading {
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .account-create-card .citizen-submit {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .account-list-card .account-row {
+    gap: 11px;
+    padding: 14px 10px;
+    align-items: flex-start;
+  }
+
+  .account-list-card .account-details strong:last-of-type {
+    font-size: 18px;
+  }
+}
