@@ -1359,3 +1359,89 @@ form input:focus {
     font-size: 14px;
   }
 }
+
+/* ========================================
+   TRANSFERÊNCIA BANCÁRIA - CIDADÃO
+======================================== */
+
+.citizen-transfer-section {
+  width: 100%;
+  margin: 30px 0;
+  text-align: left;
+}
+
+.citizen-transfer-section > h2 {
+  text-align: center;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+
+.citizen-transfer-section > p {
+  text-align: center;
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.citizen-transfer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.citizen-transfer-form label {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.citizen-transfer-form input,
+.citizen-transfer-form select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.citizen-transfer-form input:focus,
+.citizen-transfer-form select:focus {
+  outline-offset: 2px;
+}
+
+.citizen-transfer-form button[type="submit"] {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.citizen-transfer-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.citizen-transfer-form p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .citizen-transfer-section {
+    margin: 24px 0;
+  }
+
+  .citizen-transfer-form input,
+  .citizen-transfer-form select {
+    min-height: 46px;
+  }
+}
