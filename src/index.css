@@ -2466,3 +2466,155 @@ form input:focus {
     font-size: 18px;
   }
 }
+/* ========================================
+   HISTÓRICO DE TRANSAÇÕES
+======================================== */
+
+.transaction-history-panel {
+  min-width: 0;
+  padding: 26px;
+  border-radius: 12px;
+}
+
+.transaction-history-panel .panel-heading {
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.transaction-history-panel .panel-heading h3 {
+  margin: 0 0 7px;
+  line-height: 1.3;
+}
+
+.transaction-history-panel .panel-heading p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* FILTROS */
+
+.transaction-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+  margin-bottom: 26px;
+}
+
+.transaction-filters label {
+  margin-top: 7px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.transaction-filters input,
+.transaction-filters select {
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 14px;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+
+.transaction-filters button {
+  align-self: flex-start;
+  min-height: 42px;
+  margin-top: 8px;
+  padding: 10px 20px;
+}
+
+/* LISTA DE TRANSAÇÕES */
+
+.transaction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.transaction-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.transaction-avatar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.transaction-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.5;
+}
+
+.transaction-details strong,
+.transaction-details span,
+.transaction-details small {
+  overflow-wrap: anywhere;
+}
+
+.transaction-details strong:first-child {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.transaction-details strong:nth-of-type(2) {
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.transaction-details small {
+  line-height: 1.5;
+}
+
+.transaction-history-panel .empty-state {
+  padding: 28px 16px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .transaction-history-panel {
+    padding: 19px 15px;
+  }
+
+  .transaction-history-panel .panel-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .transaction-history-panel .panel-heading button {
+    flex-shrink: 0;
+  }
+
+  .transaction-filters {
+    margin-bottom: 20px;
+  }
+
+  .transaction-filters button {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .transaction-row {
+    gap: 11px;
+    padding: 14px 10px;
+  }
+
+  .transaction-details strong:nth-of-type(2) {
+    font-size: 18px;
+  }
+}
