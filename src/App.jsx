@@ -784,7 +784,7 @@ async function toggleAccountStatus(account) {
           </small>
         </div>
 
-        <button
+                <button
           type="button"
           onClick={() => handleRemoveAdmin(admin.user_id)}
           disabled={saving}
@@ -795,6 +795,9 @@ async function toggleAccountStatus(account) {
     ))}
   </div>
 )}
+        </section>
+);
+}
         
 // ========================================
 // SEÇÃO DE CONTAS BANCÁRIAS
