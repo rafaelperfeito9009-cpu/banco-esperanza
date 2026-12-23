@@ -765,38 +765,53 @@ async function toggleAccountStatus(account) {
           </button>
         </div>
 
-              {loading ? (
-  <div className="empty-state">Carregando administradores...</div>
-) : admins.length === 0 ? (
+              
+{loading ? (
   <div className="empty-state">
-    Nenhum administrador encontrado.
+    Carregando cidadãos...
+  </div>
+) : citizens.length === 0 ? (
+  <div className="empty-state">
+    <Users size={28} />
+    <strong>Nenhum cidadão cadastrado</strong>
+    <span>Os cidadãos cadastrados aparecerão aqui.</span>
   </div>
 ) : (
-  <div className="admin-list">
-    {admins.map((admin) => (
-      <div className="admin-list-item admin-entry" key={admin.user_id}>
-        <div>
-          <strong>{admin.email || 'E-mail indisponível'}</strong>
-          <small>
-            Desde {admin.created_at
-              ? new Date(admin.created_at).toLocaleDateString('pt-BR')
-              : 'data indisponível'}
-          </small>
+  <div className="citizens-list">
+    {citizens.map(citizen => (
+      <div className="citizen-row" key={citizen.id}>
+        <div className="citizen-avatar">
+          <Users size={20} />
         </div>
 
-                <button
-          type="button"
-          onClick={() => handleRemoveAdmin(admin.user_id)}
-          disabled={saving}
-        >
-          Remover
-        </button>
+        <div className="citizen-details">
+          <strong>
+            {citizen.full_name || citizen.character_name}
+          </strong>
+
+          <span>
+            Código: {citizen.citizen_code || 'Não informado'}
+          </span>
+
+          <small>
+            {citizen.active ? 'Cidadão ativo' : 'Cidadão inativo'}
+          </small>
+
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => openCitizenProfile(citizen)}
+          >
+            Ver perfil
+          </button>
+        </div>
       </div>
     ))}
   </div>
 )}
-        </section>
-);
+      </section>
+    </div>
+  );
 }
         
 // ========================================
@@ -1037,7 +1052,6 @@ function AccountsSection() {
     </div>
   );
 }
-
 
 function FinancialOperationsSection({ salaryOnly = false }) {
   const [accounts, setAccounts] = useState([]);
