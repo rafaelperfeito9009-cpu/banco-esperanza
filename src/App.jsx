@@ -765,53 +765,37 @@ async function toggleAccountStatus(account) {
           </button>
         </div>
 
-        {loading ? (
-          <div className="empty-state">Carregando cidadãos...</div>
-        ) : citizens.length === 0 ? (
-          <div className="empty-state">
-            <Users size={28} />
-            <strong>Nenhum cidadão cadastrado</strong>
-            <span>Os novos cadastros aparecerão aqui.</span>
-          </div>
-        ) : (
-          <div className="citizens-list">
-            {citizens.map(citizen => (
-              <div className="citizen-row" key={citizen.id}>
-                <div className="citizen-avatar">
-                  {(citizen.full_name || citizen.character_name || '?')
-                    .charAt(0)
-                    .toUpperCase()}
-                </div>
-
-                <div className="citizen-details">
-                  <strong>
-                    {citizen.full_name || citizen.character_name}
-                  </strong>
-
-                  <span>
-                    Código: {citizen.citizen_code || 'Não gerado'}
-                  </span>
-
-                  <small>
-                    {citizen.active ? 'Cidadão ativo' : 'Cidadão inativo'}
-                    {' · '}
-                    {citizen.auth_user_id ? 'Acesso criado' : 'Sem acesso'}
-                  </small>
-                </div>
-
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => openCitizenProfile(citizen)}
-                >
-                  Ver perfil
-                </button>
+              {loading ? (
+        <div className="empty-state">Carregando administradores...</div>
+      ) : admins.length === 0 ? (
+        <div className="empty-state">
+          Nenhum administrador encontrado.
+        </div>
+      ) : (
+        <div className="admin-list">
+          {admins.map((admin) => (
+            <div className="admin-list-item admin-entry" key={admin.user_id}>
+              <div>
+                <strong>{admin.email || 'E-mail indisponível'}</strong>
+                <small>
+                  Desde {admin.created_at
+                    ? new Date(admin.created_at).toLocaleDateString('pt-BR')
+                    : 'data indisponível'}
+                </small>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+
+              <button
+                type="button"
+                onClick={() => handleRemoveAdmin(admin.user_id)}
+                disabled={saving}
+              >
+                Remover
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
