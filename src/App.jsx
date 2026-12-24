@@ -3814,7 +3814,7 @@ function BusinessesSection() {
     }).format(Number(value || 0));
 
   return (
-    <section className="panel-card">
+    <section className="panel-card businesses-management">
       <span className="section-overline">BANCO ESPERANZA</span>
       <h2>Estabelecimentos</h2>
 
