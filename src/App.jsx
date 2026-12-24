@@ -993,8 +993,9 @@ function BillsSection() {
   }
 
   return (
-    <div className="citizens-section">
-      <section className="panel-card">
+    return (
+  <div className="citizens-section bills-management">
+      <section className="panel-card bill-form-card">
         <div className="panel-heading">
           <div>
             <h3>Emitir boleto</h3>
@@ -1093,7 +1094,7 @@ function BillsSection() {
         </form>
       </section>
 
-      <section className="panel-card">
+      <section className="panel-card bill-list-card">
         <div className="panel-heading">
           <div>
             <h3>Boletos emitidos</h3>
