@@ -8,16 +8,19 @@ import {
   Bell, ChevronRight, FileText
 } from 'lucide-react';
 
+
 const menuItems = [
   { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
   { id: 'citizens', label: 'Cidadãos', icon: Users },
   { id: 'accounts', label: 'Contas bancárias', icon: Wallet },
+  { id: 'businesses', label: 'Estabelecimentos', icon: Store },
   { id: 'salaries', label: 'Salários', icon: Banknote },
   { id: 'transfers', label: 'Transferências', icon: ArrowLeftRight },
   { id: 'bills', label: 'Boletos', icon: FileText },
   { id: 'history', label: 'Transações', icon: History },
   { id: 'settings', label: 'Configurações', icon: Settings }
 ];
+
 
 // ========================================
 // SEÇÃO DE CIDADÃOS
@@ -3595,6 +3598,271 @@ function AdminsSection() {
   );
 }
 
+function BusinessesSection() {
+  const [businesses, setBusinesses] = useState([]);
+  const [citizens, setCitizens] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('');
+
+  const [name, setName] = useState('');
+  const [businessType, setBusinessType] = useState('');
+  const [ownerCitizenId, setOwnerCitizenId] = useState('');
+  const [description, setDescription] = useState('');
+  const [address, setAddress] = useState('');
+
+  async function loadData() {
+    setLoading(true);
+    setMessage('');
+
+    const [
+      { data: businessData, error: businessError },
+      { data: citizenData, error: citizenError }
+    ] = await Promise.all([
+      supabase
+        .from('businesses')
+        .select('*')
+        .order('created_at', { ascending: false }),
+
+      supabase
+        .from('citizens')
+        .select('id, character_name, citizen_code')
+        .eq('active', true)
+        .order('character_name')
+    ]);
+
+    if (businessError || citizenError) {
+      setMessage(
+        businessError?.message ||
+        citizenError?.message ||
+        'Erro ao carregar dados.'
+      );
+      setMessageType('error');
+      setLoading(false);
+      return;
+    }
+
+    const businessList = businessData || [];
+    const citizenList = citizenData || [];
+
+    let accounts = [];
+
+    if (businessList.length > 0) {
+      const businessIds = businessList.map(item => item.id);
+
+      const { data: accountData, error: accountError } = await supabase
+        .from('bank_accounts')
+        .select('id, business_id, account_number, balance, currency, status')
+        .in('business_id', businessIds);
+
+      if (accountError) {
+        setMessage(accountError.message);
+        setMessageType('error');
+      } else {
+        accounts = accountData || [];
+      }
+    }
+
+    const accountMap = {};
+    accounts.forEach(account => {
+      accountMap[account.business_id] = account;
+    });
+
+    const citizenMap = {};
+    citizenList.forEach(citizen => {
+      citizenMap[citizen.id] = citizen;
+    });
+
+    setBusinesses(
+      businessList.map(business => ({
+        ...business,
+        owner: citizenMap[business.owner_citizen_id],
+        account: accountMap[business.id]
+      }))
+    );
+
+    setCitizens(citizenList);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  async function handleCreateBusiness(event) {
+    event.preventDefault();
+
+    if (!name.trim() || !businessType.trim() || !ownerCitizenId) {
+      setMessage('Preencha o nome, a categoria e o proprietário.');
+      setMessageType('error');
+      return;
+    }
+
+    setSaving(true);
+    setMessage('');
+
+    const { data, error } = await supabase.rpc(
+      'create_business_with_account',
+      {
+        p_name: name.trim(),
+        p_business_type: businessType.trim(),
+        p_owner_citizen_id: ownerCitizenId,
+        p_description: description.trim() || null,
+        p_address: address.trim() || null
+      }
+    );
+
+    if (error) {
+      setMessage(error.message);
+      setMessageType('error');
+    } else {
+      setMessage(
+        'Estabelecimento e conta comercial criados com sucesso!'
+      );
+      setMessageType('success');
+
+      setName('');
+      setBusinessType('');
+      setOwnerCitizenId('');
+      setDescription('');
+      setAddress('');
+
+      await loadData();
+    }
+
+    setSaving(false);
+  }
+
+  const formatMoney = (value, currency = 'USD') =>
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency
+    }).format(Number(value || 0));
+
+  return (
+    <section className="panel-card">
+      <span className="section-overline">BANCO ESPERANZA</span>
+      <h2>Estabelecimentos</h2>
+
+      <p>
+        Cadastre os estabelecimentos da cidade e gerencie suas
+        respectivas contas comerciais.
+      </p>
+
+      <form onSubmit={handleCreateBusiness} className="admin-form">
+        <label>Nome do estabelecimento</label>
+        <input
+          value={name}
+          onChange={event => setName(event.target.value)}
+          placeholder="Ex.: Mercado Central"
+          required
+        />
+
+        <label>Categoria</label>
+        <input
+          value={businessType}
+          onChange={event => setBusinessType(event.target.value)}
+          placeholder="Ex.: Comércio, Restaurante, Serviço"
+          required
+        />
+
+        <label>Proprietário</label>
+        <select
+          value={ownerCitizenId}
+          onChange={event => setOwnerCitizenId(event.target.value)}
+          required
+        >
+          <option value="">Selecione um cidadão</option>
+          {citizens.map(citizen => (
+            <option key={citizen.id} value={citizen.id}>
+              {citizen.character_name} · {citizen.citizen_code}
+            </option>
+          ))}
+        </select>
+
+        <label>Endereço</label>
+        <input
+          value={address}
+          onChange={event => setAddress(event.target.value)}
+          placeholder="Endereço do estabelecimento"
+        />
+
+        <label>Descrição</label>
+        <textarea
+          value={description}
+          onChange={event => setDescription(event.target.value)}
+          placeholder="Informações sobre o estabelecimento"
+          rows={3}
+        />
+
+        <button type="submit" disabled={saving}>
+          {saving ? 'Cadastrando...' : 'Cadastrar estabelecimento'}
+        </button>
+      </form>
+
+      {message && (
+        <div className={`form-message ${messageType}`}>
+          {message}
+        </div>
+      )}
+
+      <div className="admin-list-header admin-list-heading">
+        <h3>Estabelecimentos cadastrados</h3>
+
+        <button
+          type="button"
+          onClick={loadData}
+          disabled={loading || saving}
+        >
+          Atualizar lista
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="empty-state">
+          Carregando estabelecimentos...
+        </div>
+      ) : businesses.length === 0 ? (
+        <div className="empty-state">
+          Nenhum estabelecimento cadastrado.
+        </div>
+      ) : (
+        <div className="admin-list">
+          {businesses.map(business => (
+            <div className="admin-list-item" key={business.id}>
+              <div>
+                <strong>{business.name}</strong>
+
+                <small>
+                  {business.business_type}
+                  {' · '}
+                  Proprietário: {business.owner?.character_name || 'Não identificado'}
+                </small>
+
+                <small>
+                  Conta: {business.account?.account_number || 'Não encontrada'}
+                </small>
+
+                <small>
+                  Saldo: {formatMoney(
+                    business.account?.balance,
+                    business.account?.currency || 'USD'
+                  )}
+                </small>
+
+                <small>
+                  Situação: {business.status === 'active' ? 'Ativo' : business.status}
+                </small>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function App() {
   const [loginType, setLoginType] = useState('admin');
 
@@ -4188,6 +4456,16 @@ async function loadRecentTransactions() {
             >
               <AccountsSection />
             </div>
+            
+{/* ESTABELECIMENTOS */}
+
+<div
+  style={{
+    display: activePage === 'businesses' ? 'block' : 'none'
+  }}
+>
+  <BusinessesSection />
+</div>
             
             {/* BOLETOS */}
 
