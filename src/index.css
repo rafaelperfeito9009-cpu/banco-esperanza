@@ -2788,3 +2788,278 @@ form input:focus {
     font-size: 12px;
   }
 }
+
+/* ========================================
+   ESTABELECIMENTOS - BANCO ESPERANZA
+======================================== */
+
+.businesses-management {
+  width: 100%;
+  min-width: 0;
+  padding: 30px;
+  border-radius: 12px;
+  color: #243044;
+}
+
+.businesses-management > h2 {
+  margin: 12px 0 8px;
+  color: #172b43;
+  font-family: 'Playfair Display', serif;
+  font-size: 29px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.businesses-management > p {
+  margin: 0 0 28px;
+  color: #818994;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* FORMULÁRIO */
+
+.businesses-management .admin-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 650px;
+  margin: 0;
+}
+
+.businesses-management .admin-form label {
+  margin: 8px 0 0;
+  color: #344256;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.businesses-management .admin-form input,
+.businesses-management .admin-form select,
+.businesses-management .admin-form textarea {
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #deddd7;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #26364b;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.businesses-management .admin-form textarea {
+  min-height: 100px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.businesses-management .admin-form input:focus,
+.businesses-management .admin-form select:focus,
+.businesses-management .admin-form textarea:focus {
+  border-color: #a58a59;
+  box-shadow: 0 0 0 3px rgba(165,138,89,.10);
+}
+
+.businesses-management .admin-form input::placeholder,
+.businesses-management .admin-form textarea::placeholder {
+  color: #a4a9af;
+}
+
+/* BOTÃO DE CADASTRO */
+
+.businesses-management .admin-form button {
+  width: fit-content;
+  min-width: 220px;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 6px;
+  background: #172b43;
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background .2s, transform .2s;
+}
+
+.businesses-management .admin-form button:hover {
+  background: #a4864f;
+  transform: translateY(-1px);
+}
+
+.businesses-management .admin-form button:disabled {
+  opacity: .6;
+  cursor: wait;
+  transform: none;
+}
+
+/* MENSAGENS */
+
+.businesses-management .form-message {
+  width: 100%;
+  max-width: 650px;
+  margin: 20px 0;
+  padding: 13px 16px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.businesses-management .form-message.success {
+  background: #edf4ec;
+  border: 1px solid #d8e8d5;
+  color: #52734e;
+}
+
+.businesses-management .form-message.error {
+  background: #fcebea;
+  border: 1px solid #f2d5d2;
+  color: #a3342b;
+}
+
+/* CABEÇALHO DA LISTA */
+
+.businesses-management .admin-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 35px;
+  padding-top: 24px;
+  border-top: 1px solid #eae7e0;
+}
+
+.businesses-management .admin-list-header h3 {
+  margin: 0;
+  color: #172b43;
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.businesses-management .admin-list-header button {
+  min-height: 38px;
+  padding: 9px 16px;
+  border: 1px solid #e6e0d3;
+  border-radius: 5px;
+  background: #faf9f6;
+  color: #987844;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background .2s;
+}
+
+.businesses-management .admin-list-header button:hover {
+  background: #f1ecdf;
+}
+
+.businesses-management .admin-list-header button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+/* LISTA DE ESTABELECIMENTOS */
+
+.businesses-management .admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 18px;
+}
+
+.businesses-management .admin-list-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #eae7e0;
+  border-left: 3px solid #c9a96a;
+  border-radius: 8px;
+  background: #fff;
+  transition: box-shadow .2s, transform .2s;
+}
+
+.businesses-management .admin-list-item:hover {
+  box-shadow: 0 5px 18px rgba(20,36,56,.06);
+  transform: translateY(-1px);
+}
+
+.businesses-management .admin-list-item > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.businesses-management .admin-list-item strong {
+  color: #172b43;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.businesses-management .admin-list-item small {
+  color: #818994;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* ESTADO VAZIO */
+
+.businesses-management .empty-state {
+  margin-top: 18px;
+  padding: 28px 18px;
+  border: 1px solid #eae7e0;
+  border-radius: 8px;
+  background: #faf9f6;
+  color: #a4864f;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .businesses-management {
+    padding: 20px 15px;
+  }
+
+  .businesses-management > h2 {
+    font-size: 25px;
+  }
+
+  .businesses-management .admin-form {
+    max-width: none;
+  }
+
+  .businesses-management .admin-form button {
+    width: 100%;
+  }
+
+  .businesses-management .admin-list-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .businesses-management .admin-list-header button {
+    width: 100%;
+  }
+
+  .businesses-management .admin-list-item {
+    padding: 16px 13px;
+  }
+}
