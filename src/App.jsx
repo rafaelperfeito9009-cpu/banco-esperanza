@@ -5,7 +5,7 @@ import {
   Landmark, LayoutDashboard, Users, Wallet, Banknote,
   ArrowLeftRight, History, Settings, LogOut, Menu, X,
   ShieldCheck, Eye, EyeOff, ArrowRight, LockKeyhole,
-  Bell, ChevronRight, FileText
+  Bell, ChevronRight, FileText, Store
 } from 'lucide-react';
 
 
