@@ -1184,6 +1184,7 @@ function BillsSection() {
 // SEÇÃO DE CONTAS BANCÁRIAS
 // ========================================
 
+
 function AccountsSection() {
   const [citizens, setCitizens] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -1195,8 +1196,13 @@ function AccountsSection() {
 
   async function loadData() {
     setLoading(true);
+    setMessage('');
 
-    const [citizensResult, accountsResult] = await Promise.all([
+    const [
+      citizensResult,
+      accountsResult,
+      businessesResult
+    ] = await Promise.all([
       supabase
         .from('citizens')
         .select('id, full_name, character_name, citizen_code, active')
@@ -1208,31 +1214,62 @@ function AccountsSection() {
         .select(`
           id,
           citizen_id,
+          business_id,
           account_number,
           balance,
           currency,
           status,
-          created_at,
-          citizens (
-            full_name,
-            character_name,
-            citizen_code
-          )
+          created_at
         `)
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false }),
+
+      supabase
+        .from('businesses')
+        .select('id, name, business_type, owner_citizen_id, status')
     ]);
 
     if (citizensResult.error) {
-      setMessage('Erro ao carregar cidadãos: ' + citizensResult.error.message);
-    } else {
-      setCitizens(citizensResult.data || []);
+      setMessage(
+        'Erro ao carregar cidadãos: ' + citizensResult.error.message
+      );
     }
 
     if (accountsResult.error) {
-      setMessage('Erro ao carregar contas: ' + accountsResult.error.message);
-    } else {
-      setAccounts(accountsResult.data || []);
+      setMessage(
+        'Erro ao carregar contas: ' + accountsResult.error.message
+      );
     }
+
+    if (businessesResult.error) {
+      setMessage(
+        'Erro ao carregar estabelecimentos: ' +
+        businessesResult.error.message
+      );
+    }
+
+    const citizenList = citizensResult.data || [];
+    const accountList = accountsResult.data || [];
+    const businessList = businessesResult.data || [];
+
+    const citizenMap = {};
+    citizenList.forEach(citizen => {
+      citizenMap[citizen.id] = citizen;
+    });
+
+    const businessMap = {};
+    businessList.forEach(business => {
+      businessMap[business.id] = business;
+    });
+
+    setCitizens(citizenList);
+
+    setAccounts(
+      accountList.map(account => ({
+        ...account,
+        citizens: citizenMap[account.citizen_id] || null,
+        business: businessMap[account.business_id] || null
+      }))
+    );
 
     setLoading(false);
   }
@@ -1263,6 +1300,7 @@ function AccountsSection() {
       .from('bank_accounts')
       .insert([{
         citizen_id: citizenId,
+        business_id: null,
         balance,
         currency: 'USD',
         status: 'active'
@@ -1298,7 +1336,7 @@ function AccountsSection() {
         <div className="panel-heading">
           <div>
             <h3>Abrir conta bancária</h3>
-            <p>Crie uma conta para um cidadão cadastrado.</p>
+            <p>Crie uma conta pessoal para um cidadão cadastrado.</p>
           </div>
         </div>
 
@@ -1310,7 +1348,9 @@ function AccountsSection() {
           </div>
         ) : (
           <form className="citizen-form" onSubmit={handleSubmit}>
-            <label htmlFor="account-citizen">Titular da conta *</label>
+            <label htmlFor="account-citizen">
+              Titular da conta *
+            </label>
 
             <select
               id="account-citizen"
@@ -1374,8 +1414,14 @@ function AccountsSection() {
           </button>
         </div>
 
+        {message && (
+          <p className="citizen-message">{message}</p>
+        )}
+
         {loading ? (
-          <div className="empty-state">Carregando contas bancárias...</div>
+          <div className="empty-state">
+            Carregando contas bancárias...
+          </div>
         ) : accounts.length === 0 ? (
           <div className="empty-state">
             <Wallet size={28} />
@@ -1386,9 +1432,13 @@ function AccountsSection() {
           <div className="citizens-list">
             {accounts.map(account => {
               const holder = account.citizens;
-              const holderName = holder?.full_name ||
-                holder?.character_name ||
-                'Titular não identificado';
+              const business = account.business;
+
+              const holderName = business
+                ? business.name
+                : holder?.full_name ||
+                  holder?.character_name ||
+                  'Titular não identificado';
 
               return (
                 <div className="citizen-row" key={account.id}>
@@ -1398,9 +1448,32 @@ function AccountsSection() {
 
                   <div className="citizen-details">
                     <strong>{holderName}</strong>
+
+                    <span>
+                      {business
+                        ? `Conta comercial · ${business.business_type}`
+                        : 'Conta pessoal'}
+                    </span>
+
                     <span>Conta: {account.account_number}</span>
-                    <span>Código: {holder?.citizen_code || 'Não informado'}</span>
+
+                    {business ? (
+                      <span>
+                        Proprietário: {
+                          citizens.find(
+                            citizen =>
+                              citizen.id === business.owner_citizen_id
+                          )?.character_name || 'Não identificado'
+                        }
+                      </span>
+                    ) : (
+                      <span>
+                        Código: {holder?.citizen_code || 'Não informado'}
+                      </span>
+                    )}
+
                     <strong>{formatMoney(account.balance)}</strong>
+
                     <small>
                       {account.status === 'active'
                         ? 'Conta ativa'
