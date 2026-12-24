@@ -2213,6 +2213,243 @@ function TransactionHistorySection() {
 // PAINEL DO CIDADÃO
 // ========================================
 
+function CitizenBillsSection({ citizen, accounts, onPaymentSuccess }) {
+  const [bills, setBills] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState(null);
+  const [selectedAccounts, setSelectedAccounts] = useState({});
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const activeAccounts = accounts.filter(
+    account => account.status === 'active'
+  );
+
+  async function loadBills() {
+    if (!citizen) return;
+
+    setLoading(true);
+
+    const { data, error: billsError } = await supabase
+      .from('bank_bills')
+      .select('*')
+      .eq('payer_citizen_id', citizen.id)
+      .order('created_at', { ascending: false });
+
+    if (billsError) {
+      console.error('Erro ao carregar boletos:', billsError);
+      setError('Não foi possível carregar seus boletos.');
+    } else {
+      setBills(data || []);
+      setError('');
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadBills();
+  }, [citizen.id]);
+
+  function formatMoney(cents) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(cents || 0) / 100);
+  }
+
+  function formatDate(value) {
+    return new Date(value + 'T12:00:00').toLocaleDateString('pt-BR');
+  }
+
+  async function handlePayment(bill) {
+    setMessage('');
+    setError('');
+
+    const fromAccountId = selectedAccounts[bill.id];
+
+    if (!fromAccountId) {
+      setError('Selecione a conta que será utilizada para pagar.');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Confirma o pagamento de ${formatMoney(bill.amount_cents)}?\n\n` +
+      `Beneficiário: ${bill.beneficiary_name}\n` +
+      `Boleto: ${bill.bill_number}`
+    );
+
+    if (!confirmed) return;
+
+    setProcessingId(bill.id);
+
+    const { data, error: paymentError } = await supabase.rpc(
+      'pay_bank_bill',
+      {
+        p_bill_id: bill.id,
+        p_from_account_id: fromAccountId
+      }
+    );
+
+    if (paymentError) {
+      console.error('Erro ao pagar boleto:', paymentError);
+      setError('Não foi possível pagar o boleto: ' + paymentError.message);
+      setProcessingId(null);
+      return;
+    }
+
+    setMessage(
+      'Boleto pago com sucesso! Operação: ' + data
+    );
+
+    await loadBills();
+    await onPaymentSuccess();
+
+    setProcessingId(null);
+  }
+
+  return (
+    <section className="panel-card">
+      <div className="panel-heading">
+        <div>
+          <h3>Meus boletos</h3>
+          <p>Consulte e pague suas cobranças.</p>
+        </div>
+
+        <button
+          type="button"
+          className="text-link"
+          onClick={loadBills}
+          disabled={loading}
+        >
+          Atualizar
+        </button>
+      </div>
+
+      {message && (
+        <p className="citizen-message">{message}</p>
+      )}
+
+      {error && (
+        <p className="citizen-message">{error}</p>
+      )}
+
+      {loading ? (
+        <div className="empty-state">
+          Carregando seus boletos...
+        </div>
+      ) : bills.length === 0 ? (
+        <div className="empty-state">
+          Nenhum boleto encontrado.
+        </div>
+      ) : (
+        <div className="citizens-list">
+          {bills.map(bill => {
+            const isOverdue =
+              bill.status === 'pending' &&
+              bill.due_date < new Date().toLocaleDateString('en-CA');
+
+            const canPay =
+              bill.status === 'pending' ||
+              bill.status === 'overdue';
+
+            return (
+              <div className="citizen-row" key={bill.id}>
+                <div className="citizen-avatar">
+                  <FileText size={20} />
+                </div>
+
+                <div className="citizen-details">
+                  <strong>{bill.beneficiary_name}</strong>
+
+                  <small>{bill.bill_number}</small>
+
+                  <small>{bill.description}</small>
+
+                  <strong>
+                    {formatMoney(bill.amount_cents)}
+                  </strong>
+
+                  <small>
+                    Vencimento: {formatDate(bill.due_date)}
+                  </small>
+
+                  <small>
+                    Situação: {
+                      bill.status === 'paid'
+                        ? 'Pago'
+                        : bill.status === 'cancelled'
+                          ? 'Cancelado'
+                          : bill.status === 'overdue' || isOverdue
+                            ? 'Vencido'
+                            : 'Pendente'
+                    }
+                  </small>
+
+                  {canPay && (
+                    <>
+                      <label>Conta para pagamento</label>
+
+                      <select
+                        value={selectedAccounts[bill.id] || ''}
+                        onChange={event =>
+                          setSelectedAccounts(previous => ({
+                            ...previous,
+                            [bill.id]: event.target.value
+                          }))
+                        }
+                      >
+                        <option value="">
+                          Selecione sua conta
+                        </option>
+
+                        {activeAccounts.map(account => (
+                          <option
+                            key={account.id}
+                            value={account.id}
+                          >
+                            {account.account_number}
+                            {' · '}
+                            {formatMoney(
+                              Math.round(Number(account.balance) * 100)
+                            )}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        className="login-button"
+                        disabled={
+                          processingId !== null ||
+                          activeAccounts.length === 0
+                        }
+                        onClick={() => handlePayment(bill)}
+                      >
+                        {processingId === bill.id
+                          ? 'Processando pagamento...'
+                          : 'Pagar boleto'}
+                      </button>
+                    </>
+                  )}
+
+                  {bill.status === 'paid' && (
+                    <small>
+                      Pago em: {bill.paid_at
+                        ? new Date(bill.paid_at).toLocaleString('pt-BR')
+                        : 'Data não disponível'}
+                    </small>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function CitizenDashboard({ user, onLogout }) {
   const [citizen, setCitizen] = useState(null);
   const [accounts, setAccounts] = useState([]);
@@ -2375,6 +2612,11 @@ function CitizenDashboard({ user, onLogout }) {
   )}
 </section>
                 
+                <CitizenBillsSection
+  citizen={citizen}
+  accounts={accounts}
+  onPaymentSuccess={reloadAccounts}
+/>
                 <CitizenTransferSection
   accounts={accounts}
   onTransferSuccess={reloadAccounts}
