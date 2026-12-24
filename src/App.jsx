@@ -993,7 +993,6 @@ function BillsSection() {
   }
 
   return (
-    return (
   <div className="citizens-section bills-management">
       <section className="panel-card bill-form-card">
         <div className="panel-heading">
