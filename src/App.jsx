@@ -818,6 +818,7 @@ async function toggleAccountStatus(account) {
 // SEÇÃO DE BOLETOS
 // ========================================
 
+
 function BillsSection() {
   const [citizens, setCitizens] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -832,6 +833,7 @@ function BillsSection() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [cancellingId, setCancellingId] = useState(null);
   const [message, setMessage] = useState('');
 
   async function loadData() {
@@ -952,6 +954,34 @@ function BillsSection() {
     setSaving(false);
   }
 
+  async function handleCancelBill(bill) {
+    const confirmed = window.confirm(
+      `Deseja realmente cancelar este boleto?\n\n` +
+      `Número: ${bill.bill_number}\n` +
+      `Beneficiário: ${bill.beneficiary_name}\n\n` +
+      `Essa operação não poderá ser desfeita.`
+    );
+
+    if (!confirmed) return;
+
+    setMessage('');
+    setCancellingId(bill.id);
+
+    const { error } = await supabase.rpc('cancel_bank_bill', {
+      p_bill_id: bill.id
+    });
+
+    if (error) {
+      console.error('Erro ao cancelar boleto:', error);
+      setMessage('Erro ao cancelar boleto: ' + error.message);
+    } else {
+      setMessage('Boleto cancelado com sucesso!');
+      await loadData();
+    }
+
+    setCancellingId(null);
+  }
+
   function formatMoney(value) {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -1053,7 +1083,7 @@ function BillsSection() {
           <button
             type="submit"
             className="login-button citizen-submit"
-            disabled={saving || loading}
+            disabled={saving || loading || cancellingId !== null}
           >
             {saving ? 'Emitindo boleto...' : 'Emitir boleto'}
           </button>
@@ -1071,7 +1101,7 @@ function BillsSection() {
             type="button"
             className="text-link"
             onClick={loadData}
-            disabled={loading}
+            disabled={loading || cancellingId !== null}
           >
             Atualizar
           </button>
@@ -1123,6 +1153,20 @@ function BillsSection() {
                             : 'Pendente'
                     }
                   </small>
+
+                  {(bill.status === 'pending' ||
+                    bill.status === 'overdue') && (
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={cancellingId !== null}
+                      onClick={() => handleCancelBill(bill)}
+                    >
+                      {cancellingId === bill.id
+                        ? 'Cancelando...'
+                        : 'Cancelar boleto'}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
