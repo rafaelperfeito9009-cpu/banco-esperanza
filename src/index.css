@@ -3063,3 +3063,292 @@ form input:focus {
     padding: 16px 13px;
   }
 }
+
+/* ========================================
+   BOLETOS - BANCO ESPERANZA
+======================================== */
+
+.bills-management {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.bills-management .panel-card {
+  min-width: 0;
+  padding: 28px;
+  border-radius: 12px;
+}
+
+/* Cabeçalhos */
+
+.bills-management .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eae7e0;
+}
+
+.bills-management .panel-heading h3 {
+  margin: 0 0 7px;
+  color: #172b43;
+  font-family: 'Playfair Display', serif;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.bills-management .panel-heading p {
+  margin: 0;
+  color: #858b94;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Formulário */
+
+.bills-management .citizen-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  max-width: 680px;
+}
+
+.bills-management .citizen-form label {
+  margin-top: 8px;
+  color: #344256;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bills-management .citizen-form input,
+.bills-management .citizen-form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #deddd7;
+  border-radius: 7px;
+  background: #fff;
+  color: #26364b;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.bills-management .citizen-form input:focus,
+.bills-management .citizen-form select:focus {
+  border-color: #a58a59;
+  box-shadow: 0 0 0 3px rgba(165,138,89,.10);
+}
+
+.bills-management .citizen-form input::placeholder {
+  color: #a5a9ae;
+}
+
+.bills-management .citizen-submit {
+  width: fit-content;
+  min-width: 180px;
+  min-height: 45px;
+  margin-top: 14px;
+  padding: 11px 22px;
+  border-radius: 7px;
+  font-size: 12px;
+  transition: .2s ease;
+}
+
+.bills-management .citizen-submit:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.bills-management .citizen-submit:disabled {
+  opacity: .6;
+  cursor: wait;
+  transform: none;
+}
+
+/* Mensagens */
+
+.bills-management .citizen-message {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 13px 15px;
+  border: 1px solid #e7dfce;
+  border-radius: 7px;
+  background: #f8f5ed;
+  color: #786744;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* Lista de boletos */
+
+.bills-management .citizens-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.bills-management .citizen-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 17px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #eae7e0;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.bills-management .citizen-row:hover {
+  border-color: #d5c49e;
+  box-shadow: 0 5px 16px rgba(20,36,56,.05);
+}
+
+.bills-management .citizen-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 9px;
+  background: #f3efe5;
+  color: #9b8050;
+}
+
+.bills-management .citizen-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.bills-management .citizen-details > strong:first-child {
+  color: #172b43;
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bills-management .citizen-details > strong:not(:first-child) {
+  color: #263d59;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bills-management .citizen-details span {
+  color: #a4864f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  overflow-wrap: anywhere;
+}
+
+.bills-management .citizen-details small {
+  color: #7d8490;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bills-management .citizen-details .text-link {
+  margin-top: 5px;
+  padding: 8px 12px;
+  border: 1px solid #ead6d2;
+  border-radius: 6px;
+  background: #fbf3f1;
+  color: #a34c43;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.bills-management .citizen-details .text-link:hover {
+  background: #f5e4e0;
+}
+
+.bills-management .citizen-details .text-link:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* Atualizar lista */
+
+.bills-management .panel-heading .text-link {
+  padding: 9px 15px;
+  border: 1px solid #e4dfd3;
+  border-radius: 7px;
+  background: #f7f5ef;
+  color: #7d704f;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.bills-management .panel-heading .text-link:hover {
+  background: #eee9df;
+}
+
+.bills-management .panel-heading .text-link:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+/* Estado vazio */
+
+.bills-management .empty-state {
+  min-height: 110px;
+  border-radius: 9px;
+  color: #858b94;
+  font-size: 12px;
+}
+
+/* Responsividade */
+
+@media (max-width: 700px) {
+  .bills-management .panel-card {
+    padding: 20px 15px;
+  }
+
+  .bills-management .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bills-management .panel-heading h3 {
+    font-size: 19px;
+  }
+
+  .bills-management .panel-heading .text-link {
+    width: 100%;
+  }
+
+  .bills-management .citizen-submit {
+    width: 100%;
+  }
+
+  .bills-management .citizen-row {
+    gap: 12px;
+    padding: 15px 12px;
+  }
+
+  .bills-management .citizen-avatar {
+    width: 37px;
+    height: 37px;
+  }
+}
