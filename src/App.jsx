@@ -5,7 +5,7 @@ import {
   Landmark, LayoutDashboard, Users, Wallet, Banknote,
   ArrowLeftRight, History, Settings, LogOut, Menu, X,
   ShieldCheck, Eye, EyeOff, ArrowRight, LockKeyhole,
-  Bell, ChevronRight
+  Bell, ChevronRight, FileText
 } from 'lucide-react';
 
 const menuItems = [
@@ -14,6 +14,7 @@ const menuItems = [
   { id: 'accounts', label: 'Contas bancárias', icon: Wallet },
   { id: 'salaries', label: 'Salários', icon: Banknote },
   { id: 'transfers', label: 'Transferências', icon: ArrowLeftRight },
+  { id: 'bills', label: 'Boletos', icon: FileText },
   { id: 'history', label: 'Transações', icon: History },
   { id: 'settings', label: 'Configurações', icon: Settings }
 ];
@@ -813,7 +814,325 @@ async function toggleAccountStatus(account) {
     </div>
   );
 }
-        
+ // ========================================
+// SEÇÃO DE BOLETOS
+// ========================================
+
+function BillsSection() {
+  const [citizens, setCitizens] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [bills, setBills] = useState([]);
+
+  const [payerId, setPayerId] = useState('');
+  const [beneficiaryAccountId, setBeneficiaryAccountId] = useState('');
+  const [beneficiaryName, setBeneficiaryName] = useState('');
+  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState('');
+  const [dueDate, setDueDate] = useState('');
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function loadData() {
+    setLoading(true);
+
+    const [citizensResult, accountsResult, billsResult] =
+      await Promise.all([
+        supabase
+          .from('citizens')
+          .select('id, full_name, character_name, citizen_code, active')
+          .eq('active', true)
+          .order('full_name'),
+
+        supabase
+          .from('bank_accounts')
+          .select(`
+            id,
+            account_number,
+            status,
+            citizens (
+              full_name,
+              character_name,
+              citizen_code
+            )
+          `)
+          .eq('status', 'active')
+          .order('account_number'),
+
+        supabase
+          .from('bank_bills')
+          .select(`
+            *,
+            citizens:payer_citizen_id (
+              full_name,
+              character_name,
+              citizen_code
+            )
+          `)
+          .order('created_at', { ascending: false })
+      ]);
+
+    if (citizensResult.error) {
+      setMessage('Erro ao carregar cidadãos: ' + citizensResult.error.message);
+    } else {
+      setCitizens(citizensResult.data || []);
+    }
+
+    if (accountsResult.error) {
+      setMessage('Erro ao carregar contas: ' + accountsResult.error.message);
+    } else {
+      setAccounts(accountsResult.data || []);
+    }
+
+    if (billsResult.error) {
+      setMessage('Erro ao carregar boletos: ' + billsResult.error.message);
+    } else {
+      setBills(billsResult.data || []);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setMessage('');
+
+    if (!payerId || !beneficiaryAccountId) {
+      setMessage('Selecione o pagador e a conta beneficiária.');
+      return;
+    }
+
+    if (!beneficiaryName.trim() || !description.trim()) {
+      setMessage('Preencha o beneficiário e a descrição.');
+      return;
+    }
+
+    const numericAmount = Number(amount);
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setMessage('Informe um valor válido.');
+      return;
+    }
+
+    if (!dueDate) {
+      setMessage('Informe a data de vencimento.');
+      return;
+    }
+
+    setSaving(true);
+
+    const { error } = await supabase.rpc('create_bank_bill', {
+      p_payer_citizen_id: payerId,
+      p_beneficiary_name: beneficiaryName.trim(),
+      p_beneficiary_account_id: beneficiaryAccountId,
+      p_description: description.trim(),
+      p_amount: numericAmount,
+      p_due_date: dueDate
+    });
+
+    if (error) {
+      console.error('Erro ao emitir boleto:', error);
+      setMessage('Erro ao emitir boleto: ' + error.message);
+    } else {
+      setMessage('Boleto emitido com sucesso!');
+      setPayerId('');
+      setBeneficiaryAccountId('');
+      setBeneficiaryName('');
+      setDescription('');
+      setAmount('');
+      setDueDate('');
+      await loadData();
+    }
+
+    setSaving(false);
+  }
+
+  function formatMoney(value) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(Number(value || 0) / 100);
+  }
+
+  return (
+    <div className="citizens-section">
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>Emitir boleto</h3>
+            <p>Crie uma cobrança para um cidadão de Esperanza.</p>
+          </div>
+        </div>
+
+        <form className="citizen-form" onSubmit={handleSubmit}>
+          <label>Pagador *</label>
+
+          <select
+            value={payerId}
+            onChange={event => setPayerId(event.target.value)}
+            required
+          >
+            <option value="">Selecione o cidadão</option>
+            {citizens.map(citizen => (
+              <option key={citizen.id} value={citizen.id}>
+                {citizen.full_name || citizen.character_name}
+                {' · '}
+                {citizen.citizen_code}
+              </option>
+            ))}
+          </select>
+
+          <label>Nome do beneficiário *</label>
+
+          <input
+            value={beneficiaryName}
+            onChange={event => setBeneficiaryName(event.target.value)}
+            placeholder="Nome da empresa ou pessoa"
+            required
+          />
+
+          <label>Conta que receberá o pagamento *</label>
+
+          <select
+            value={beneficiaryAccountId}
+            onChange={event => setBeneficiaryAccountId(event.target.value)}
+            required
+          >
+            <option value="">Selecione a conta beneficiária</option>
+            {accounts.map(account => (
+              <option key={account.id} value={account.id}>
+                {account.citizens?.full_name ||
+                  account.citizens?.character_name ||
+                  'Titular não identificado'}
+                {' · Conta '}
+                {account.account_number}
+              </option>
+            ))}
+          </select>
+
+          <label>Descrição *</label>
+
+          <input
+            value={description}
+            onChange={event => setDescription(event.target.value)}
+            placeholder="Ex.: Conta de energia, aluguel..."
+            required
+          />
+
+          <label>Valor (USD) *</label>
+
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={amount}
+            onChange={event => setAmount(event.target.value)}
+            placeholder="0.00"
+            required
+          />
+
+          <label>Data de vencimento *</label>
+
+          <input
+            type="date"
+            min={new Date().toLocaleDateString('en-CA')}
+            value={dueDate}
+            onChange={event => setDueDate(event.target.value)}
+            required
+          />
+
+          {message && (
+            <p className="citizen-message">{message}</p>
+          )}
+
+          <button
+            type="submit"
+            className="login-button citizen-submit"
+            disabled={saving || loading}
+          >
+            {saving ? 'Emitindo boleto...' : 'Emitir boleto'}
+          </button>
+        </form>
+      </section>
+
+      <section className="panel-card">
+        <div className="panel-heading">
+          <div>
+            <h3>Boletos emitidos</h3>
+            <p>{bills.length} boleto(s) registrado(s)</p>
+          </div>
+
+          <button
+            type="button"
+            className="text-link"
+            onClick={loadData}
+            disabled={loading}
+          >
+            Atualizar
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="empty-state">Carregando boletos...</div>
+        ) : bills.length === 0 ? (
+          <div className="empty-state">
+            Nenhum boleto emitido até o momento.
+          </div>
+        ) : (
+          <div className="citizens-list">
+            {bills.map(bill => (
+              <div className="citizen-row" key={bill.id}>
+                <div className="citizen-avatar">
+                  <FileText size={20} />
+                </div>
+
+                <div className="citizen-details">
+                  <strong>{bill.beneficiary_name}</strong>
+
+                  <span>{bill.bill_number}</span>
+
+                  <small>
+                    Pagador: {bill.citizens?.full_name ||
+                      bill.citizens?.character_name ||
+                      'Não identificado'}
+                  </small>
+
+                  <small>{bill.description}</small>
+
+                  <strong>{formatMoney(bill.amount_cents)}</strong>
+
+                  <small>
+                    Vencimento: {new Date(
+                      bill.due_date + 'T12:00:00'
+                    ).toLocaleDateString('pt-BR')}
+                  </small>
+
+                  <small>
+                    Situação: {
+                      bill.status === 'paid'
+                        ? 'Pago'
+                        : bill.status === 'overdue'
+                          ? 'Vencido'
+                          : bill.status === 'cancelled'
+                            ? 'Cancelado'
+                            : 'Pendente'
+                    }
+                  </small>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
 // ========================================
 // SEÇÃO DE CONTAS BANCÁRIAS
 // ========================================
@@ -3375,6 +3694,16 @@ async function loadRecentTransactions() {
             >
               <AccountsSection />
             </div>
+            
+            {/* BOLETOS */}
+
+<div
+  style={{
+    display: activePage === 'bills' ? 'block' : 'none'
+  }}
+>
+  <BillsSection />
+</div>
 
             {/* DEMAIS SEÇÕES */}
 
