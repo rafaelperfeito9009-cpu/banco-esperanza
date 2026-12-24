@@ -1331,8 +1331,8 @@ function AccountsSection() {
   }
 
   return (
-    <div className="accounts-section">
-      <section className="panel-card">
+    <div className="accounts-section accounts-management">
+      <section className="panel-card account-create-card">
         <div className="panel-heading">
           <div>
             <h3>Abrir conta bancária</h3>
@@ -1397,7 +1397,7 @@ function AccountsSection() {
         )}
       </section>
 
-      <section className="panel-card">
+      <section className="panel-card account-list-card">
         <div className="panel-heading">
           <div>
             <h3>Contas bancárias</h3>
@@ -1441,12 +1441,12 @@ function AccountsSection() {
                   'Titular não identificado';
 
               return (
-                <div className="citizen-row" key={account.id}>
-                  <div className="citizen-avatar">
+                <div className="citizen-row account-row" key={account.id}>
+                  <div className="citizen-avatar account-avatar">
                     <Wallet size={20} />
                   </div>
 
-                  <div className="citizen-details">
+                  <div className="citizen-details account-details">
                     <strong>{holderName}</strong>
 
                     <span>
@@ -1697,8 +1697,8 @@ function FinancialOperationsSection({ salaryOnly = false }) {
     : 'Movimentações bancárias';
 
   return (
-    <div className="accounts-section accounts-management">
-  <section className="panel-card account-create-card">
+    <div className="accounts-section financial-operations-section">
+  <section className="panel-card">
         <div className="panel-heading">
           <div>
             <h3>{title}</h3>
@@ -1974,7 +1974,7 @@ function FinancialOperationsSection({ salaryOnly = false }) {
 
       </section>
 
-      <section className="panel-card account-list-card">
+      <section className="panel-card">
   <div className="panel-heading">
     <div>
       <h3>Contas bancárias</h3>
