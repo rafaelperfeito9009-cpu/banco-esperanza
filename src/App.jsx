@@ -2257,6 +2257,7 @@ function TransactionHistorySection() {
 // PAINEL DO CIDADÃO
 // ========================================
 
+
 function CitizenBillsSection({ citizen, accounts, onPaymentSuccess }) {
   const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -2264,6 +2265,8 @@ function CitizenBillsSection({ citizen, accounts, onPaymentSuccess }) {
   const [selectedAccounts, setSelectedAccounts] = useState({});
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [receipt, setReceipt] = useState(null);
+  const [receiptLoadingId, setReceiptLoadingId] = useState(null);
 
   const activeAccounts = accounts.filter(
     account => account.status === 'active'
@@ -2303,6 +2306,8 @@ function CitizenBillsSection({ citizen, accounts, onPaymentSuccess }) {
   }
 
   function formatDate(value) {
+    if (!value) return 'Não disponível';
+
     return new Date(value + 'T12:00:00').toLocaleDateString('pt-BR');
   }
 
@@ -2342,9 +2347,7 @@ function CitizenBillsSection({ citizen, accounts, onPaymentSuccess }) {
       return;
     }
 
-    setMessage(
-      'Boleto pago com sucesso! Operação: ' + data
-    );
+    setMessage('Boleto pago com sucesso! Operação: ' + data);
 
     await loadBills();
     await onPaymentSuccess();
@@ -2352,8 +2355,91 @@ function CitizenBillsSection({ citizen, accounts, onPaymentSuccess }) {
     setProcessingId(null);
   }
 
+  async function handleViewReceipt(bill) {
+    setError('');
+    setReceipt(null);
+    setReceiptLoadingId(bill.id);
+
+    if (!bill.transaction_id) {
+      setError('Não foi possível localizar a transação deste boleto.');
+      setReceiptLoadingId(null);
+      return;
+    }
+
+    const { data, error: transactionError } = await supabase
+      .from('transactions')
+      .select(`
+        id,
+        transaction_type,
+        amount_cents,
+        description,
+        status,
+        created_at,
+        from_account:bank_accounts!transactions_from_account_id_fkey (
+          account_number
+        ),
+        to_account:bank_accounts!transactions_to_account_id_fkey (
+          account_number
+        )
+      `)
+      .eq('id', bill.transaction_id)
+      .single();
+
+    if (transactionError || !data) {
+      console.error('Erro ao carregar comprovante:', transactionError);
+      setError('Não foi possível carregar os dados do comprovante.');
+      setReceiptLoadingId(null);
+      return;
+    }
+
+    setReceipt({
+      ...data,
+      bill_number: bill.bill_number,
+      beneficiary_name: bill.beneficiary_name,
+      payer_name: citizen.full_name || citizen.character_name,
+      due_date: bill.due_date,
+      paid_at: bill.paid_at
+    });
+
+    setReceiptLoadingId(null);
+  }
+
+  function printReceipt() {
+    window.print();
+  }
+
   return (
     <section className="panel-card">
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden !important;
+          }
+
+          .bill-receipt-print,
+          .bill-receipt-print * {
+            visibility: visible !important;
+          }
+
+          .bill-receipt-print {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 30px !important;
+            background: white !important;
+            color: #111 !important;
+            box-shadow: none !important;
+            border: none !important;
+          }
+
+          .bill-receipt-actions {
+            display: none !important;
+          }
+        }
+      `}</style>
+
       <div className="panel-heading">
         <div>
           <h3>Meus boletos</h3>
@@ -2478,17 +2564,139 @@ function CitizenBillsSection({ citizen, accounts, onPaymentSuccess }) {
                   )}
 
                   {bill.status === 'paid' && (
-                    <small>
-                      Pago em: {bill.paid_at
-                        ? new Date(bill.paid_at).toLocaleString('pt-BR')
-                        : 'Data não disponível'}
-                    </small>
+                    <>
+                      <small>
+                        Pago em: {bill.paid_at
+                          ? new Date(bill.paid_at).toLocaleString('pt-BR')
+                          : 'Data não disponível'}
+                      </small>
+
+                      <button
+                        type="button"
+                        className="login-button"
+                        disabled={receiptLoadingId !== null}
+                        onClick={() => handleViewReceipt(bill)}
+                      >
+                        {receiptLoadingId === bill.id
+                          ? 'Carregando comprovante...'
+                          : 'Ver comprovante'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
             );
           })}
         </div>
+      )}
+
+      {receipt && (
+        <>
+          <div className="transaction-receipt bill-receipt-print">
+            <div className="receipt-header">
+              <Landmark size={32} />
+              <h3>BANCO ESPERANZA</h3>
+              <span>COMPROVANTE DE PAGAMENTO DE BOLETO</span>
+            </div>
+
+            <div className="receipt-divider" />
+
+            <p>
+              <strong>Número do boleto:</strong>
+              <br />
+              {receipt.bill_number}
+            </p>
+
+            <p>
+              <strong>Código da transação:</strong>
+              <br />
+              {receipt.id}
+            </p>
+
+            <div className="receipt-divider" />
+
+            <p>
+              <strong>Pagador:</strong>
+              <br />
+              {receipt.payer_name}
+            </p>
+
+            <p>
+              <strong>Beneficiário:</strong>
+              <br />
+              {receipt.beneficiary_name}
+            </p>
+
+            <p>
+              <strong>Valor pago:</strong>
+              <br />
+              {formatMoney(receipt.amount_cents)}
+            </p>
+
+            <p>
+              <strong>Conta de origem:</strong>
+              <br />
+              {receipt.from_account?.account_number || 'Não disponível'}
+            </p>
+
+            <p>
+              <strong>Conta de destino:</strong>
+              <br />
+              {receipt.to_account?.account_number || 'Não disponível'}
+            </p>
+
+            <p>
+              <strong>Vencimento:</strong>
+              <br />
+              {formatDate(receipt.due_date)}
+            </p>
+
+            <p>
+              <strong>Data e horário do pagamento:</strong>
+              <br />
+              {receipt.paid_at
+                ? new Date(receipt.paid_at).toLocaleString('pt-BR')
+                : new Date(receipt.created_at).toLocaleString('pt-BR')}
+            </p>
+
+            <p>
+              <strong>Descrição:</strong>
+              <br />
+              {receipt.description || 'Pagamento de boleto'}
+            </p>
+
+            <p>
+              <strong>Status:</strong>
+              <br />
+              {receipt.status === 'completed' ? 'Concluído' : receipt.status}
+            </p>
+
+            <div className="receipt-divider" />
+
+            <strong>Banco Esperanza · ES · USD</strong>
+
+            <small>
+              Comprovante eletrônico de operação bancária fictícia.
+            </small>
+          </div>
+
+          <div className="receipt-actions bill-receipt-actions">
+            <button
+              type="button"
+              onClick={printReceipt}
+            >
+              <FileText size={16} />
+              Imprimir / Salvar PDF
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReceipt(null)}
+            >
+              Fechar comprovante
+            </button>
+          </div>
+        </>
       )}
     </section>
   );
